@@ -2653,7 +2653,7 @@ export default function MapChat({ launcherTarget = null }) {
         </label>
         <div className="relative">
           <button
-            style={{ display: channelId ? undefined : "none", backgroundColor: selectedChannel.themeColour, outlineColor: selectedChannel.themeColour, color: channelId === "underground_circle" ? "#111827" : "#ffffff" }}
+            style={{ display: channelId ? undefined : "none", backgroundColor: selectedChannel.themeColour, outlineColor: selectedChannel.themeColour, color: selectedChannel.themeTextColour }}
             ref={channelTriggerRef}
             id="chat-channel"
             type="button"
@@ -2804,7 +2804,7 @@ export default function MapChat({ launcherTarget = null }) {
           setBreakdownOpen((value) => !value)
         }}>
           <TriangleAlert className="h-5 w-5 text-yellow-300" fill="currentColor" stroke="#111827" strokeWidth={2.5} aria-hidden="true" />
-          <span className="text-sm font-bold tabular-nums" style={{ color: channelId === "underground_circle" ? "#111827" : "#ffffff" }}>{reportCount}</span>
+          <span className="text-sm font-bold tabular-nums" style={{ color: selectedChannel.themeTextColour }}>{reportCount}</span>
         </button>
         }
         {breakdownOpen && <div role="dialog" aria-label={`${selectedChannel.displayName} active report breakdown`} className="absolute right-4 top-[3.875rem] z-30 w-[min(224px,calc(100vw-48px))] rounded-lg bg-white p-3 text-slate-800 shadow-xl">

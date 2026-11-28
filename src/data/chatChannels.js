@@ -1,4 +1,15 @@
-const underground = (id, displayName, reportLineId, backgroundKey, themeColour, aliases = []) => ({
+import { getChatChannelColor, getChatChannelTextColor } from './chatChannelColors.js'
+
+const withChannelColor = (channel) => {
+  const themeColour = getChatChannelColor(channel.id).color
+  return {
+    ...channel,
+    themeColour,
+    themeTextColour: getChatChannelTextColor(themeColour),
+  }
+}
+
+const underground = (id, displayName, reportLineId, backgroundKey, aliases = []) => ({
   id: `underground_${id}`,
   displayName,
   type: "london",
@@ -6,25 +17,24 @@ const underground = (id, displayName, reportLineId, backgroundKey, themeColour, 
   aliases: [id, ...aliases],
   backgroundKey,
   reportLineId,
-  themeColour,
 });
 
 export const MAIN_CHAT_CHANNELS = [
-  underground("central", "Central Line", "central", "central", "#DC241F"),
-  underground("jubilee", "Jubilee Line", "jubilee", "jubilee", "#A0A5A9"),
-  underground("northern", "Northern Line", "northern", "northern", "#1A1A1A"),
-  underground("piccadilly", "Piccadilly Line", "piccadilly", "piccadilly", "#003688"),
-  underground("victoria", "Victoria Line", "victoria", "victoria", "#0098D4"),
-  underground("district", "District Line", "district", "district", "#00782A"),
-  underground("circle", "Circle Line", "circle", "circle", "#FFD300"),
-  underground("hammersmith-and-city", "Hammersmith & City Line", "hammersmith-and-city", "hammersmith & city", "#F3A9BB", ["hammersmith city"]),
-  underground("metropolitan", "Metropolitan Line", "metropolitan", "metropolitan", "#9B0056"),
-  underground("bakerloo", "Bakerloo Line", "bakerloo", "bakerloo", "#B36305"),
-  underground("elizabeth", "Elizabeth Line", "elizabeth", "elizabeth", "#6950A1"),
-  { id: "london_overground", displayName: "London Overground", type: "london", group: "london", aliases: ["overground"], themeColour: "#EE7C0E", reportLineId: "london-overground" },
-  { id: "dlr", displayName: "DLR", type: "london", group: "london", aliases: ["docklands light railway"], themeColour: "#00A4A7", reportLineId: "dlr" },
-  { id: "london_trams", displayName: "London Trams", type: "london", group: "london", aliases: ["trams", "tramlink"], themeColour: "#84B817", reportLineId: "tramlink" },
-].map((channel, displayOrder) => ({ ...channel, displayOrder }));
+  underground("central", "Central Line", "central", "central"),
+  underground("jubilee", "Jubilee Line", "jubilee", "jubilee"),
+  underground("northern", "Northern Line", "northern", "northern"),
+  underground("piccadilly", "Piccadilly Line", "piccadilly", "piccadilly"),
+  underground("victoria", "Victoria Line", "victoria", "victoria"),
+  underground("district", "District Line", "district", "district"),
+  underground("circle", "Circle Line", "circle", "circle"),
+  underground("hammersmith-and-city", "Hammersmith & City Line", "hammersmith-and-city", "hammersmith & city", ["hammersmith city"]),
+  underground("metropolitan", "Metropolitan Line", "metropolitan", "metropolitan"),
+  underground("bakerloo", "Bakerloo Line", "bakerloo", "bakerloo"),
+  underground("elizabeth", "Elizabeth Line", "elizabeth", "elizabeth"),
+  { id: "london_overground", displayName: "London Overground", type: "london", group: "london", aliases: ["overground"], reportLineId: "london-overground" },
+  { id: "dlr", displayName: "DLR", type: "london", group: "london", aliases: ["docklands light railway"], reportLineId: "dlr" },
+  { id: "london_trams", displayName: "London Trams", type: "london", group: "london", aliases: ["trams", "tramlink"], reportLineId: "tramlink" },
+].map((channel, displayOrder) => withChannelColor({ ...channel, displayOrder }));
 
 export const NATIONAL_RAIL_CHANNELS = [
   ["avanti_west_coast", "Avanti West Coast"],
@@ -68,8 +78,7 @@ export const NATIONAL_RAIL_CHANNELS = [
       : displayName === "Northern"
         ? ["northern trains"]
         : [],
-  themeColour: "#334155",
-}));
+})).map(withChannelColor);
 
 export const CHAT_CHANNELS = [...MAIN_CHAT_CHANNELS, ...NATIONAL_RAIL_CHANNELS];
 

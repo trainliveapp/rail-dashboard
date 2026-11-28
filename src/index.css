@@ -302,6 +302,9 @@ body {
   padding: 16px 12px 20px;
   background: white;
 }
+.homepage .station-actions { background-color: #0564c7; }
+.homepage .map-panel .leaflet-control-attribution { background-color: #fff; color: #000; }
+.homepage .map-panel .leaflet-control-attribution a { color: #0564c7; }
 .desktop-station-actions {
   position: absolute;
   inset: 0;

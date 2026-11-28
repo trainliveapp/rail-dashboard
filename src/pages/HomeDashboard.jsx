@@ -161,7 +161,7 @@ export default function HomeDashboard() {
       : null)
 
   return (
-    <div className="min-h-screen bg-slate-50 overflow-x-hidden">
+    <div className="homepage min-h-screen bg-slate-50 overflow-x-hidden">
       <TopPromoBar />
       <NavBar mapTheme={mapTheme} onMapThemeChange={selectMapTheme} />
 
