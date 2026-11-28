@@ -287,6 +287,22 @@ body {
 @media (max-width: 639px) {
   /* Keep ad copy readable and hide example update boxes on mobile. */
   .ad-slot { height: auto; min-height: 300px; }
+}
+.ad-slot--mobile-fit { --ad-slide-ratio: 3 / 2; }
+@media (max-width: 639px) {
+  .ad-slot--mobile-fit {
+    height: auto !important;
+    min-height: 0;
+    aspect-ratio: var(--ad-slide-ratio);
+    background-color: #17233f;
+  }
+  .ad-slot--mobile-fit img {
+    object-fit: contain !important;
+  }
+  .ad-slot--mobile-fit .ad-slot-brand,
+  .ad-slot--mobile-fit .ad-slot-shading {
+    display: none;
+  }
   .ad-content { height: auto; gap: 16px; padding-bottom: 52px; }
   .ad-copy { order: 2; max-width: 100%; padding-bottom: 0; }
   .ad-copy h2 { font-size: clamp(24px, 6vw, 32px); line-height: 1.15; }

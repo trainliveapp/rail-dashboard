@@ -50,17 +50,18 @@ export default function AdSlot({ size = 'leaderboard', className = '' }) {
     <aside
       ref={containerRef}
       aria-label="Advertising"
-      className={`ad-slot relative h-[clamp(300px,62vw,500px)] overflow-hidden rounded-2xl border border-slate-200 bg-transparent shadow-sm ${size === 'rail' ? 'h-[clamp(280px,48vw,420px)]' : ''} ${className}`}
+      style={{ '--ad-slide-ratio': `${slide.image.width} / ${slide.image.height}` }}
+      className={`ad-slot ad-slot--mobile-fit relative h-[clamp(300px,62vw,500px)] overflow-hidden rounded-2xl border border-slate-200 bg-transparent shadow-sm ${size === 'rail' ? 'h-[clamp(280px,48vw,420px)]' : ''} ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div className="absolute inset-0" aria-live="polite">
         <ImageBackground {...slide.image} sizes={AD_SIZES} enabled={nearViewport} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/10" />
-        <div className="absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-black/35 to-transparent" />
+        <div className="ad-slot-shading absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/10" />
+        <div className="ad-slot-shading absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-black/35 to-transparent" />
       </div>
 
-      <div className="absolute left-2 top-2 z-10 w-[clamp(100px,14vw,150px)] max-w-full">
+      <div className="ad-slot-brand absolute left-2 top-2 z-10 w-[clamp(100px,14vw,150px)] max-w-full">
         <BrandLogo className="block h-auto w-full" />
       </div>
 
