@@ -2763,7 +2763,7 @@ export default function MapChat({ launcherTarget = null }) {
                       }}
                       className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left text-[18px] font-medium leading-6 transition hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-none"
                     >
-                      <span aria-hidden="true" className="h-7 w-1 shrink-0 rounded-sm ring-1 ring-white/25" style={{ backgroundColor: channel.themeColour }} />
+                      <span aria-hidden="true" className="h-7 w-1 shrink-0 rounded-sm" style={{ backgroundColor: channel.themeColour, boxShadow: `inset 0 0 0 1px ${channel.themeTextColour}` }} />
                       <span className="min-w-0 break-words">{channel.displayName}</span>
                     </button>
                     <button type="button" aria-label={`${favouriteChannels.includes(channel.id) ? "Remove" : "Add"} ${channel.displayName} ${favouriteChannels.includes(channel.id) ? "from" : "to"} favourites`}

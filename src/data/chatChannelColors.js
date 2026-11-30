@@ -1,14 +1,17 @@
 const tflSource = {
-  source: 'TfL Colour Standard, sections 3, 5 and 6; https://content.tfl.gov.uk/tfl-colour-standard.pdf (checked 2026-11-28)',
+  sourceUrl: 'https://content.tfl.gov.uk/tfl-colour-standard.pdf',
+  verificationDate: '2026-11-30',
   verificationStatus: 'verified',
 }
 
-const tfl = (color) => ({ color, ...tflSource })
-const unverified = {
-  color: '#64748B',
-  source: 'Operator digital identity not verified; neutral fallback used.',
-  verificationStatus: 'unverified',
-}
+const tfl = (brandHex) => ({ brandHex, ...tflSource })
+const nationalRailCandidate = (brandHex) => ({
+  brandHex,
+  sourceUrl: 'https://www.nationalrail.co.uk/travel-information/find-a-train-company/',
+  verificationDate: '2026-11-30',
+  verificationStatus: 'approval-required',
+  verificationNote: 'Candidate supplied in Issue 03; not verified against current operator digital assets.',
+})
 
 export const CHAT_CHANNEL_COLOR_REGISTRY = Object.freeze({
   underground_bakerloo: tfl('#B26300'),
@@ -25,37 +28,41 @@ export const CHAT_CHANNEL_COLOR_REGISTRY = Object.freeze({
   london_overground: tfl('#FA7B05'),
   dlr: tfl('#00AFAD'),
   london_trams: tfl('#5FB526'),
-  national_rail_avanti_west_coast: unverified,
-  national_rail_c2c: unverified,
-  national_rail_caledonian_sleeper: unverified,
-  national_rail_chiltern_railways: unverified,
-  national_rail_crosscountry: unverified,
-  national_rail_east_midlands_railway: unverified,
-  national_rail_gatwick_express: unverified,
-  national_rail_grand_central: unverified,
-  national_rail_great_northern: unverified,
-  national_rail_great_western_railway: unverified,
-  national_rail_greater_anglia: unverified,
-  national_rail_heathrow_express: unverified,
-  national_rail_hull_trains: unverified,
-  national_rail_lner: unverified,
-  national_rail_london_northwestern_railway: unverified,
-  national_rail_lumo: unverified,
-  national_rail_merseyrail: unverified,
-  national_rail_northern: unverified,
-  national_rail_scotrail: unverified,
-  national_rail_south_western_railway: unverified,
-  national_rail_southeastern: unverified,
-  national_rail_southern: unverified,
-  national_rail_stansted_express: unverified,
-  national_rail_thameslink: unverified,
-  national_rail_transpennine_express: unverified,
-  national_rail_transport_for_wales: unverified,
-  national_rail_west_midlands_railway: unverified,
+  national_rail_avanti_west_coast: nationalRailCandidate('#004354'),
+  national_rail_c2c: nationalRailCandidate('#E6007E'),
+  national_rail_caledonian_sleeper: nationalRailCandidate('#003B4D'),
+  national_rail_chiltern_railways: nationalRailCandidate('#00A9E0'),
+  national_rail_crosscountry: nationalRailCandidate('#8E174A'),
+  national_rail_east_midlands_railway: nationalRailCandidate('#702082'),
+  national_rail_gatwick_express: nationalRailCandidate('#E31B23'),
+  national_rail_grand_central: nationalRailCandidate('#F58220'),
+  national_rail_great_northern: nationalRailCandidate('#633A87'),
+  national_rail_great_western_railway: nationalRailCandidate('#0B2D27'),
+  national_rail_greater_anglia: nationalRailCandidate('#D71920'),
+  national_rail_heathrow_express: nationalRailCandidate('#692C91'),
+  national_rail_hull_trains: nationalRailCandidate('#0085CA'),
+  national_rail_lner: nationalRailCandidate('#CE2028'),
+  national_rail_london_northwestern_railway: nationalRailCandidate('#00A88F'),
+  national_rail_lumo: nationalRailCandidate('#009FE3'),
+  national_rail_merseyrail: nationalRailCandidate('#FFCC00'),
+  national_rail_northern: nationalRailCandidate('#004B87'),
+  national_rail_scotrail: nationalRailCandidate('#002664'),
+  national_rail_south_western_railway: nationalRailCandidate('#003B70'),
+  national_rail_southeastern: nationalRailCandidate('#0057B8'),
+  national_rail_southern: nationalRailCandidate('#00865C'),
+  national_rail_stansted_express: nationalRailCandidate('#D22630'),
+  national_rail_thameslink: nationalRailCandidate('#E83E90'),
+  national_rail_transpennine_express: nationalRailCandidate('#00A4B5'),
+  national_rail_transport_for_wales: nationalRailCandidate('#D52029'),
+  national_rail_west_midlands_railway: nationalRailCandidate('#F58220'),
 })
 
 export function getChatChannelColor(channelId) {
-  return CHAT_CHANNEL_COLOR_REGISTRY[channelId] || unverified
+  const channelColor = CHAT_CHANNEL_COLOR_REGISTRY[channelId]
+  if (!channelColor) {
+    throw new Error(`Missing Chatter channel colour registry entry: ${channelId}`)
+  }
+  return channelColor
 }
 
 function relativeLuminance(hex) {

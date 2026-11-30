@@ -1,7 +1,7 @@
 import { getChatChannelColor, getChatChannelTextColor } from './chatChannelColors.js'
 
 const withChannelColor = (channel) => {
-  const themeColour = getChatChannelColor(channel.id).color
+  const themeColour = getChatChannelColor(channel.id).brandHex
   return {
     ...channel,
     themeColour,

@@ -41,13 +41,39 @@ test('every existing channel has a stable, sourced color entry and readable head
   );
   for (const channel of CHAT_CHANNELS) {
     const color = getChatChannelColor(channel.id);
-    const textColor = getChatChannelTextColor(color.color);
-    assert.match(color.color, /^#[0-9A-F]{6}$/i);
-    assert.ok(color.source);
-    assert.ok(['verified', 'unverified'].includes(color.verificationStatus));
-    assert.ok(contrastRatio(color.color, textColor) >= 4.5, `${channel.id} contrast is too low`);
-    assert.equal(channel.themeColour, color.color);
+    const textColor = getChatChannelTextColor(color.brandHex);
+    assert.match(color.brandHex, /^#[0-9A-F]{6}$/i);
+    assert.match(color.sourceUrl, /^https:\/\/\S+$/);
+    assert.match(color.verificationDate, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(['verified', 'approval-required'].includes(color.verificationStatus));
+    assert.ok(contrastRatio(color.brandHex, textColor) >= 4.5, `${channel.id} contrast is too low`);
+    assert.equal(channel.themeColour, color.brandHex);
     assert.equal(channel.themeTextColour, textColor);
+  }
+});
+
+test('TfL channel colours match the published Colour Standard values', () => {
+  const expected = {
+    underground_bakerloo: '#B26300',
+    underground_central: '#DC241F',
+    underground_circle: '#FFC80A',
+    underground_district: '#007D32',
+    'underground_hammersmith-and-city': '#F589A6',
+    underground_jubilee: '#838D93',
+    underground_metropolitan: '#9B0058',
+    underground_northern: '#000000',
+    underground_piccadilly: '#0019A8',
+    underground_victoria: '#039BE5',
+    underground_elizabeth: '#60399E',
+    london_overground: '#FA7B05',
+    dlr: '#00AFAD',
+    london_trams: '#5FB526',
+  };
+  for (const [channelId, brandHex] of Object.entries(expected)) {
+    const color = getChatChannelColor(channelId);
+    assert.equal(color.brandHex, brandHex);
+    assert.equal(color.verificationStatus, 'verified');
+    assert.equal(color.sourceUrl, 'https://content.tfl.gov.uk/tfl-colour-standard.pdf');
   }
 });
 
@@ -58,12 +84,46 @@ test('Hammersmith & City uses the approved TfL color with black text', () => {
   assert.equal(contrastRatio(channel.themeColour, channel.themeTextColour) >= 4.5, true);
 });
 
-test('unverified National Rail operator colors use the neutral fallback', () => {
+test('National Rail candidates are mapped by stable ID and remain approval-gated', () => {
+  const expectedCandidates = {
+    national_rail_avanti_west_coast: '#004354',
+    national_rail_c2c: '#E6007E',
+    national_rail_caledonian_sleeper: '#003B4D',
+    national_rail_chiltern_railways: '#00A9E0',
+    national_rail_crosscountry: '#8E174A',
+    national_rail_east_midlands_railway: '#702082',
+    national_rail_gatwick_express: '#E31B23',
+    national_rail_grand_central: '#F58220',
+    national_rail_great_northern: '#633A87',
+    national_rail_great_western_railway: '#0B2D27',
+    national_rail_greater_anglia: '#D71920',
+    national_rail_heathrow_express: '#692C91',
+    national_rail_hull_trains: '#0085CA',
+    national_rail_lner: '#CE2028',
+    national_rail_london_northwestern_railway: '#00A88F',
+    national_rail_lumo: '#009FE3',
+    national_rail_merseyrail: '#FFCC00',
+    national_rail_northern: '#004B87',
+    national_rail_scotrail: '#002664',
+    national_rail_south_western_railway: '#003B70',
+    national_rail_southeastern: '#0057B8',
+    national_rail_southern: '#00865C',
+    national_rail_stansted_express: '#D22630',
+    national_rail_thameslink: '#E83E90',
+    national_rail_transpennine_express: '#00A4B5',
+    national_rail_transport_for_wales: '#D52029',
+    national_rail_west_midlands_railway: '#F58220',
+  };
   for (const channel of NATIONAL_RAIL_CHANNELS) {
     const color = getChatChannelColor(channel.id);
-    assert.equal(color.color, '#64748B');
-    assert.equal(color.verificationStatus, 'unverified');
+    assert.equal(color.brandHex, expectedCandidates[channel.id]);
+    assert.equal(color.verificationStatus, 'approval-required');
+    assert.match(color.verificationNote, /not verified against current operator digital assets/);
   }
+});
+
+test('missing channel color mappings fail explicitly', () => {
+  assert.throws(() => getChatChannelColor('unknown_channel'), /Missing Chatter channel colour registry entry/);
 });
 
 test('search finds operator aliases across all channels and normalizes input', () => {
