@@ -1,9 +1,10 @@
-import { AlertTriangle, Megaphone, Users, Wrench } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { AlertTriangle, List, Megaphone, Pause, Play, Users, Wrench } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { stations as bundledStations } from '../data/mockData'
 import LiveTickerPreferences from './LiveTickerPreferences'
-import { ALL_UPDATES, matchesPreference, enrichUpdates, safeLineColor, resolveOperatorLines, readPreferences, savePreferences, validatePreferences } from '../lib/liveTicker'
+import LiveTickerReports from './LiveTickerReports'
+import { ALL_UPDATES, matchesPreference, enrichUpdates, safeLineColor, resolveOperatorLines, readPreferences, savePreferences, validatePreferences, sortLiveUpdatesNewestFirst, tickerCopiesToFillViewport, tickerDurationMs } from '../lib/liveTicker'
 
 async function readAll(table, columns, order = 'id') {
   const rows = []
@@ -41,6 +42,16 @@ export default function TopPromoBar() {
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [metadataReady, setMetadataReady] = useState(false)
   const [feedError, setFeedError] = useState(false)
+  const [reportsOpen, setReportsOpen] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [copies, setCopies] = useState(1)
+  const [measureVersion, setMeasureVersion] = useState(0)
+  const viewportRef = useRef(null)
+  const trackRef = useRef(null)
+  const sequenceRef = useRef(null)
+  const baseRunRef = useRef(null)
+  const animationRef = useRef(null)
   useEffect(() => {
     let active = true
     Promise.allSettled([readAll('stations', 'id, name'), readAll('lines', 'id, name, colour'),
@@ -171,8 +182,17 @@ export default function TopPromoBar() {
     }
   }, [metadata])
 
-  const track = trending.length > 0
-    ? trending.filter(item => matchesPreference(item, preference)).map((item) => ({
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updateMotionPreference = () => setReducedMotion(query.matches)
+    updateMotionPreference()
+    query.addEventListener('change', updateMotionPreference)
+    return () => query.removeEventListener('change', updateMotionPreference)
+  }, [])
+
+  const track = sortLiveUpdatesNewestFirst(trending.filter(item => matchesPreference(item, preference))).map((item) => ({
+      id: item.id,
+      createdAt: item.created_at,
       color: item.kind === 'report' && item.lineIds?.length === 1 ? safeLineColor(metadata.lines.find(line => line.id === item.lineIds[0])?.colour) : '#17233f',
       details: item.kind === 'tfl' ? `TfL operator information: ${item.message}` : item.kind === 'chat' ? 'Community message (unverified).' : `Passenger report (unverified). Lines: ${(item.lineIds || []).map(id => metadata.lines.find(line => line.id === id)?.name || id).join(', ') || 'Unknown'}`,
       icon: item.kind === 'chat' ? 'Users' : 'AlertTriangle',
@@ -183,7 +203,104 @@ export default function TopPromoBar() {
           : `Passenger report - ${item.station_name}${item.lineIds?.length ? ' (' + item.lineIds.map(id => metadata.lines.find(line => line.id === id)?.name || id).join(', ') + ')' : ''}: ${item.message || item.label || 'Travel update'}`,
       time: formatAge(item.created_at),
     }))
-    : []
+
+  const tickerSignature = track.map(item => `${item.id}\u0000${item.text}\u0000${item.details}\u0000${item.color}\u0000${item.time}`).join('\u0001')
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current
+    const run = baseRunRef.current
+    if (!viewport || !run || !track.length || reducedMotion) {
+      setCopies(current => current === 1 ? current : 1)
+      return
+    }
+
+    let previousViewportWidth = 0
+    let previousRunWidth = 0
+    const measure = () => {
+      const viewportWidth = viewport.getBoundingClientRect().width
+      const runWidth = run.getBoundingClientRect().width
+      if (!viewportWidth || !runWidth) return
+      const gap = parseFloat(getComputedStyle(sequenceRef.current).columnGap) || 0
+      const nextCopies = tickerCopiesToFillViewport(runWidth, viewportWidth, gap)
+      if (Math.abs(viewportWidth - previousViewportWidth) > 0.01 || Math.abs(runWidth - previousRunWidth) > 0.01) {
+        previousViewportWidth = viewportWidth
+        previousRunWidth = runWidth
+        setCopies(current => current === nextCopies ? current : nextCopies)
+        setMeasureVersion(version => version + 1)
+      }
+    }
+
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    observer.observe(run)
+    measure()
+    const fonts = document.fonts
+    let active = true
+    fonts?.ready.then(() => { if (active) measure() })
+    fonts?.addEventListener('loadingdone', measure)
+    return () => {
+      active = false
+      observer.disconnect()
+      fonts?.removeEventListener('loadingdone', measure)
+    }
+  }, [tickerSignature, reducedMotion, track.length])
+
+  useLayoutEffect(() => {
+    const trackElement = trackRef.current
+    const sequence = sequenceRef.current
+    if (!track.length || reducedMotion || !trackElement || !sequence) {
+      animationRef.current?.cancel()
+      animationRef.current = null
+      return
+    }
+
+    const gap = parseFloat(getComputedStyle(trackElement).columnGap) || 0
+    const travelDistance = sequence.getBoundingClientRect().width + gap
+    if (!travelDistance) return
+
+    const previous = animationRef.current
+    const previousTiming = previous?.effect?.getTiming()
+    const previousDuration = previousTiming?.duration
+    const previousTime = previous?.currentTime
+    const progress = typeof previousTime === 'number' && typeof previousDuration === 'number' && previousDuration > 0
+      ? (previousTime % previousDuration) / previousDuration
+      : 0
+    const previousKeyframes = previous?.effect?.getKeyframes() || []
+    const currentDistance = previousKeyframes[previousKeyframes.length - 1]?.transform
+    if (previous && currentDistance === `translateX(${-travelDistance}px)`) return
+
+    previous?.cancel()
+    const duration = tickerDurationMs(travelDistance)
+    const animation = trackElement.animate(
+      [{ transform: 'translateX(0px)' }, { transform: `translateX(${-travelDistance}px)` }],
+      { duration, iterations: Infinity, easing: 'linear' },
+    )
+    animation.currentTime = progress * duration
+    if (paused) animation.pause()
+    animationRef.current = animation
+  }, [tickerSignature, copies, reducedMotion, measureVersion, track.length, paused])
+
+  useEffect(() => () => {
+    animationRef.current?.cancel()
+    animationRef.current = null
+  }, [])
+
+  function toggleTickerPause() {
+    if (paused) animationRef.current?.play()
+    else animationRef.current?.pause()
+    setPaused(current => !current)
+  }
+
+  function renderReport(item, index) {
+    const Icon = feedIcons[item.icon] || AlertTriangle
+    return (
+      <span key={`${item.id}-${index}`} title={item.details} className="live-ticker-item">
+        <span className="live-ticker-item-icon" aria-hidden="true"><Icon size={12} /></span>
+        <span className="font-semibold" style={{ color: item.color }}>{item.text}</span>
+        <span className="text-brand-ink/60">{item.time}</span>
+      </span>
+    )
+  }
 
   return (
     <div className="relative z-[1200] bg-yellow-400 text-brand-ink text-sm py-2.5 flex items-center gap-3">
@@ -199,24 +316,36 @@ export default function TopPromoBar() {
           allowed to shrink below its content size, so the wide scrolling
           track underneath would force this whole bar (and the page) wider
           than the screen on mobile. This is what broke last time. */}
-      <div className="live-ticker-viewport flex-1 min-w-0 overflow-hidden" tabIndex={0} aria-label="Live travel updates">
-        <div className="live-ticker-track flex gap-8 marquee-track w-max whitespace-nowrap">
-          {track.length > 0 ? track.concat(track).map((item, i) => {
-            const Icon = feedIcons[item.icon] || AlertTriangle
-            return (
-            <span key={i} title={item.details} aria-hidden={i >= track.length ? true : undefined} className="flex items-center gap-2 shrink-0">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-ink/10">
-                <Icon size={12} />
-              </span>
-              <span className="font-semibold" style={{ color: item.color }}>{item.text}<span className="sr-only">. {item.details}</span></span>
-              <span className="text-brand-ink/60">{item.time}</span>
-            </span>
-            )
-          }) : (
-            <span className="shrink-0 font-semibold">{feedError ? 'Live updates temporarily unavailable' : preference.mode === 'all' ? 'Live travel updates from the community' : 'No reports for your selected stations right now'}</span>
-          )}
-        </div>
+      <div ref={viewportRef} className="live-ticker-viewport flex-1 min-w-0 overflow-hidden" tabIndex={0} aria-label="Live travel updates">
+        {track.length > 0 ? (
+          <div ref={trackRef} className="live-ticker-track">
+            <div ref={sequenceRef} className="live-ticker-sequence">
+              {Array.from({ length: copies }, (_, copy) => (
+                <div ref={copy === 0 ? baseRunRef : null} key={`sequence-${copy}`} className="live-ticker-run">
+                  {track.map(renderReport)}
+                </div>
+              ))}
+            </div>
+            {!reducedMotion && (
+              <div className="live-ticker-sequence" aria-hidden="true">
+                {Array.from({ length: copies }, (_, copy) => (
+                  <div key={`duplicate-${copy}`} className="live-ticker-run">
+                    {track.map(renderReport)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <span className="live-ticker-empty">{feedError ? 'Live updates temporarily unavailable' : preference.mode === 'all' ? 'Live travel updates from the community' : 'No reports for your selected stations right now'}</span>
+        )}
       </div>
+      <button type="button" className="live-ticker-control" onClick={toggleTickerPause} disabled={!track.length || reducedMotion} aria-label={paused ? 'Resume LIVE ticker' : 'Pause LIVE ticker'} aria-pressed={paused} title={reducedMotion ? 'Scrolling disabled by reduced-motion preference' : undefined}>
+        {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
+      </button>
+      <button type="button" className="live-ticker-control" onClick={() => setReportsOpen(true)} disabled={!track.length} aria-label="Read full live reports" title="Read full live reports">
+        <List size={20} aria-hidden="true" />
+      </button>
       <button type="button" aria-label="Personalise LIVE updates" aria-haspopup="dialog" aria-expanded={preferencesOpen} onClick={() => setPreferencesOpen(true)} className="relative -my-2.5 mr-1 flex h-11 w-11 shrink-0 items-center justify-center text-black focus-visible:outline-2 focus-visible:outline-offset-[-3px]">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 7h5m6 0h7M3 17h11m6 0h1" /><circle cx="11" cy="7" r="3" /><circle cx="17" cy="17" r="3" /></svg>
       </button>
@@ -226,6 +355,7 @@ export default function TopPromoBar() {
         setPreference(validated)
         setPreferencesOpen(false)
       }} metadataReady={metadataReady} />}
+      {reportsOpen && <LiveTickerReports items={track} onClose={() => setReportsOpen(false)} />}
       {!metadataReady && <span className="sr-only">Personalisation metadata is loading or unavailable.</span>}
     </div>
   )

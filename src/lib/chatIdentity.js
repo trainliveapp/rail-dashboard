@@ -1,46 +1,12 @@
+import { isChatProfileColorToken } from './chatAvatar.js'
+
 let visitorId
 const identityRequests = new WeakMap()
 
-const RESERVED_CHAT_NAMES = new Set([
-  'admin',
-  'administrator',
-  'moderator',
-  'official',
-  'station live',
-  'station live guest',
-  'station live moderator',
-  'station live user',
-  'trainlive',
-  'trainlive guest',
-  'trainlive staff',
-  'trainlive user',
-  'support',
-  'system',
-])
-
 export const CHAT_TURNSTILE_SITE_KEY = import.meta.env?.VITE_TURNSTILE_SITE_KEY || ''
 
-function containsControlCharacters(value) {
-  return [...value].some((character) => {
-    const codePoint = character.codePointAt(0)
-    return codePoint <= 0x1f || (codePoint >= 0x7f && codePoint <= 0x9f)
-  })
-}
-
-export function validateChatDisplayName(value) {
-  if (typeof value !== 'string' || containsControlCharacters(value)) {
-    throw new Error('Choose a valid display name.')
-  }
-  const displayName = value.trim().replace(/\s+/g, ' ')
-  const characterCount = [...displayName].length
-  if (
-    characterCount < 2 ||
-    characterCount > 32 ||
-    RESERVED_CHAT_NAMES.has(displayName.toLowerCase())
-  ) {
-    throw new Error('Display names must be 2-32 characters and cannot use a reserved name.')
-  }
-  return displayName
+export function isValidChatNickname(value) {
+  return typeof value === 'string' && /^[A-Za-z][A-Za-z0-9]{1,15}$/.test(value)
 }
 
 export async function ensureChatIdentity(client, captchaToken = '') {
@@ -70,12 +36,17 @@ export async function ensureChatIdentity(client, captchaToken = '') {
       }
       session = data?.session
     }
-    if (!session?.user) throw new Error('Could not establish a Chatter guest session.')
+    if (!session?.user) throw new Error('Could not establish a Chatter session.')
 
     const { data, error } = await client.rpc('get_my_chat_profile')
     if (error) throw error
     const profile = Array.isArray(data) ? data[0] : data
-    if (!profile?.handle || !profile?.display_name) {
+    if (
+      !profile?.handle ||
+      profile.display_name !== profile.handle ||
+      !isValidChatNickname(profile.handle) ||
+      !isChatProfileColorToken(profile.color_token)
+    ) {
       throw new Error('Your Chatter profile could not be loaded.')
     }
     return { user: session.user, profile }
@@ -92,19 +63,6 @@ export async function ensureChatIdentity(client, captchaToken = '') {
     if (requests.get(captchaToken) === request) requests.delete(captchaToken)
     if (requests.size === 0) identityRequests.delete(client)
   }
-}
-
-export async function updateChatDisplayName(client, value) {
-  const displayName = validateChatDisplayName(value)
-  const { data, error } = await client.rpc('set_chat_display_name', {
-    p_display_name: displayName,
-  })
-  if (error) throw error
-  const profile = Array.isArray(data) ? data[0] : data
-  if (!profile?.handle || !profile?.display_name) {
-    throw new Error('Your Chatter profile could not be updated.')
-  }
-  return profile
 }
 
 // Keep guest reactions associated with this browser without creating an account.

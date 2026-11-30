@@ -107,6 +107,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
         <div className="report-options mb-6">
           {reportCategories.map((cat) => {
             const active = category === cat.key
+            const reported = cooldown.canUndo(matchedStation?.name, cat.key)
             return (
               <button
                 type="button"
@@ -123,8 +124,8 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
                 <span className="report-image-slot" aria-hidden="true">
                   <ReportCategoryImage category={cat.key} className="report-category-image" />
                 </span>
-                {cat.label}
-                {cooldown.canUndo(matchedStation?.name, cat.key) && <span className="text-xs text-emerald-700">Reported</span>}
+                <span className="report-category-label">{cat.label}</span>
+                <span className="report-category-status text-xs text-emerald-700" aria-hidden={!reported}>{reported ? 'Reported' : ''}</span>
               </button>
             )
           })}

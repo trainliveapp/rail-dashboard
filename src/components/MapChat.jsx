@@ -1429,7 +1429,6 @@ import {
   Loader2,
   Share2,
   Palette,
-  Pencil,
   Check,
   Ellipsis,
   Heart,
@@ -1439,17 +1438,18 @@ import {
   ChevronLeft,
   ChevronRight,
   Star,
+  UserRound,
 } from "lucide-react";
 import { supabase } from "../supabase";
 import { readChatSelection, saveChatSelection, readChatFavourites, saveChatFavourites } from "../lib/chatSelection";
 import { DEFAULT_CHAT_THEME, readChatTheme, saveChatTheme } from "../lib/chatTheme";
-import { getChatAvatar } from "../lib/chatAvatar";
+import { getChatAvatar, getChatMentionColor } from "../lib/chatAvatar";
 import {
   CHAT_TURNSTILE_SITE_KEY,
   ensureChatIdentity,
   getChatVisitorId,
-  updateChatDisplayName,
 } from "../lib/chatIdentity";
+import { getChatMentionQuery, getChatMentionSegments } from "../lib/chatMentions";
 import ChatTurnstile from "./ChatTurnstile";
 import { images } from "../data/optimizedImages";
 import ImageBackground from "./ImageBackground";
@@ -1548,9 +1548,8 @@ export default function MapChat({ launcherTarget = null }) {
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [identityError, setIdentityError] = useState("");
   const [identityRefresh, setIdentityRefresh] = useState(0);
-  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
-  const [profileNameDraft, setProfileNameDraft] = useState("");
-  const [profileSaving, setProfileSaving] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState(null);
+  const [activeMentionIndex, setActiveMentionIndex] = useState(0);
   const [realtimeStatus, setRealtimeStatus] = useState("connecting");
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
@@ -1641,6 +1640,7 @@ export default function MapChat({ launcherTarget = null }) {
   const pendingSendRef = useRef(null);
   const messagesRef = useRef([]);
   const messageInputRef = useRef(null);
+  const mentionListRef = useRef(null);
   const chatPanelRef = useRef(null);
   const appearanceTriggerRef = useRef(null);
   const appearanceMenuRef = useRef(null);
@@ -1666,6 +1666,54 @@ export default function MapChat({ launcherTarget = null }) {
     ? searchChatChannels(channelQuery, channelView === "nationalRail" ? NATIONAL_RAIL_CHANNELS : undefined)
     : channelView === "nationalRail" ? NATIONAL_RAIL_CHANNELS
       : [...favourites, ...MAIN_CHAT_CHANNELS.filter((channel) => !favouriteChannels.includes(channel.id))];
+  const channelParticipantsByHandle = new Map();
+  for (const message of messages) {
+    if (message.author_handle) {
+      channelParticipantsByHandle.set(message.author_handle.toLowerCase(), {
+        handle: message.author_handle,
+        colorToken: message.author_color_token || "slate",
+      });
+    }
+  }
+  if (chatProfile?.handle) {
+    channelParticipantsByHandle.set(chatProfile.handle.toLowerCase(), {
+      handle: chatProfile.handle,
+      colorToken: chatProfile.color_token || "slate",
+    });
+  }
+  const channelParticipants = [...channelParticipantsByHandle.values()];
+  const mentionSuggestions = mentionQuery
+    ? channelParticipants
+      .filter((participant) =>
+        participant.handle.toLowerCase() !== chatProfile?.handle?.toLowerCase() &&
+        participant.handle.toLowerCase().startsWith(mentionQuery.query.toLowerCase())
+      )
+      .slice(0, 8)
+    : [];
+
+  function chooseMention(participant) {
+    if (!mentionQuery) return;
+    const input = messageInputRef.current;
+    const cursor = input?.selectionStart ?? text.length;
+    const replacement = `@${participant.handle} `;
+    const nextText = `${text.slice(0, mentionQuery.start)}${replacement}${text.slice(cursor)}`;
+    setText(nextText);
+    setMentionQuery(null);
+    setActiveMentionIndex(0);
+    requestAnimationFrame(() => {
+      if (!input) return;
+      input.focus();
+      const nextCursor = mentionQuery.start + replacement.length;
+      input.setSelectionRange(nextCursor, nextCursor);
+    });
+  }
+
+  function handleMessageTextChange(event) {
+    const value = event.target.value;
+    setText(value);
+    setMentionQuery(getChatMentionQuery(value, event.target.selectionStart ?? value.length));
+    setActiveMentionIndex(0);
+  }
 
   const handleArtworkLoad = useCallback(() => setArtworkFailed(false), []);
   const handleArtworkError = useCallback(() => setArtworkFailed(true), []);
@@ -1876,12 +1924,11 @@ export default function MapChat({ launcherTarget = null }) {
         currentUserRef.current = user;
         profileUserIdRef.current = user.id;
         setChatProfile(profile);
-        setProfileNameDraft(profile.display_name);
       })
       .catch((error) => {
         if (cancelled) return;
         console.error("Could not establish Chatter identity:", error);
-        setIdentityError(error?.message || "Could not set up your guest identity.");
+        setIdentityError(error?.message || "Could not set up your Chatter identity.");
         if (captchaToken) {
           setCaptchaToken("");
           setCaptchaResetKey((current) => current + 1);
@@ -1984,7 +2031,7 @@ export default function MapChat({ launcherTarget = null }) {
     if (currentMessages.length === 0) {
       const { data, error } = await supabase
         .from("chat_messages")
-        .select("id,username,message,line,channel_id,image_url,video_url,created_at,author_handle")
+        .select("id,username,message,line,channel_id,image_url,video_url,created_at,author_handle,author_color_token")
         .eq("channel_id", requestedChannelId)
         .gte("created_at", cutoffIso)
         .order("created_at", { ascending: false })
@@ -2007,7 +2054,7 @@ export default function MapChat({ launcherTarget = null }) {
       for (let offset = 0; ; offset += CHAT_CATCH_UP_PAGE_SIZE) {
         const { data, error } = await supabase
           .from("chat_messages")
-          .select("id,username,message,line,channel_id,image_url,video_url,created_at,author_handle")
+          .select("id,username,message,line,channel_id,image_url,video_url,created_at,author_handle,author_color_token")
           .eq("channel_id", requestedChannelId)
           .gte("created_at", since)
           .order("created_at", { ascending: true })
@@ -2052,15 +2099,16 @@ export default function MapChat({ launcherTarget = null }) {
   }
 
   function commentOnMessage(message) {
-    const mention = `@${message.username || "TrainLive User"} `;
+    const mention = message.author_handle ? `@${message.author_handle} ` : "";
     setText((current) => current.startsWith(mention) ? current : `${mention}${current}`);
+    setMentionQuery(null);
     messageInputRef.current?.focus();
   }
 
   async function shareMessage(message) {
     const shareData = {
       title: `TrainLive ? ${selectedChannel.displayName}`,
-      text: [message.username || "TrainLive User", message.message, message.image_url, message.video_url].filter(Boolean).join("\n"),
+      text: [message.author_handle || "Earlier passenger", message.message, message.image_url, message.video_url].filter(Boolean).join("\n"),
       url: window.location.href,
     };
     try {
@@ -2224,7 +2272,7 @@ export default function MapChat({ launcherTarget = null }) {
       const cutoffIso = new Date(Date.now() - CHAT_VISIBILITY_WINDOW_MS).toISOString();
       const { data, error } = await supabase
         .from("chat_messages")
-        .select("id,username,message,line,channel_id,image_url,video_url,created_at,author_handle")
+        .select("id,username,message,line,channel_id,image_url,video_url,created_at,author_handle,author_color_token")
         .in("id", ids)
         .eq("channel_id", selectedChannelId)
         .gte("created_at", cutoffIso);
@@ -2465,6 +2513,7 @@ export default function MapChat({ launcherTarget = null }) {
 
       pendingSendRef.current = null;
       setText("");
+      setMentionQuery(null);
       clearSelectedImage();
     } catch (error) {
       console.error("Chat upload/send error:", error);
@@ -2473,23 +2522,6 @@ export default function MapChat({ launcherTarget = null }) {
         : error?.message || "Could not send your message.");
     } finally {
       setSending(false);
-    }
-  }
-
-  async function saveChatProfile(event) {
-    event.preventDefault();
-    setProfileSaving(true);
-    setIdentityError("");
-    try {
-      const profile = await updateChatDisplayName(supabase, profileNameDraft);
-      setChatProfile(profile);
-      setProfileNameDraft(profile.display_name);
-      setProfileEditorOpen(false);
-    } catch (error) {
-      console.error("Could not update Chatter display name:", error);
-      setIdentityError(error?.message || "Could not update your display name.");
-    } finally {
-      setProfileSaving(false);
     }
   }
 
@@ -2522,20 +2554,6 @@ export default function MapChat({ launcherTarget = null }) {
       <div className="chat-panel-header relative z-[100] m-2 mb-0 flex h-[52px] shrink-0 items-center justify-between rounded-xl bg-yellow-400 px-4 text-brand-ink">
         <div className="flex min-w-0 items-center gap-3">
           <span className="text-xl font-black text-brand-ink">chatter</span>
-          <button
-            type="button"
-            disabled={!chatProfile}
-            aria-label={chatProfile ? `Edit display name for @${chatProfile.handle}` : "Guest identity loading"}
-            aria-expanded={profileEditorOpen}
-            onClick={() => {
-              setProfileNameDraft(chatProfile?.display_name || "");
-              setProfileEditorOpen((current) => !current);
-            }}
-            title="Edit display name"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md disabled:opacity-60"
-          >
-            <Pencil size={15} aria-hidden="true" />
-          </button>
           {channelId && realtimeStatus === "reconnecting" && (
             <span role="status" className="max-w-[72px] truncate text-[10px] text-brand-ink/70">
               Reconnecting…
@@ -2592,7 +2610,7 @@ export default function MapChat({ launcherTarget = null }) {
               setChannelMenuOpen(false);
               setChannelQuery("");
               setChannelView("main");
-              setProfileEditorOpen(false);
+              setMentionQuery(null);
               setAppearanceMenuOpen(false);
             }}
             aria-label="Close chatter"
@@ -2608,40 +2626,10 @@ export default function MapChat({ launcherTarget = null }) {
           <ChatTurnstile key={captchaResetKey} siteKey={CHAT_TURNSTILE_SITE_KEY} onToken={setCaptchaToken} />
         </div>
       )}
-      {identityError && !profileEditorOpen && (
+      {identityError && (
         <p role="alert" className="relative z-50 shrink-0 px-3 py-1 text-center text-xs text-amber-200">
           {identityError}
         </p>
-      )}
-
-      {profileEditorOpen && (
-        <div
-          role="dialog"
-          aria-label="Edit Chatter display name"
-          className="absolute left-3 right-3 top-[4.25rem] z-[100] rounded-xl border border-white/15 bg-[#29292e] p-4 text-white shadow-2xl"
-        >
-          <form onSubmit={saveChatProfile} className="flex flex-col gap-3">
-            <label htmlFor="chat-display-name" className="text-sm font-semibold">Your display name</label>
-            <input
-              id="chat-display-name"
-              type="text"
-              autoComplete="nickname"
-              maxLength={32}
-              minLength={2}
-              value={profileNameDraft}
-              onChange={(event) => setProfileNameDraft(event.target.value)}
-              className="min-h-11 rounded-lg border border-white/20 bg-white/10 px-3 text-base text-white outline-none focus:border-yellow-300 focus:ring-2 focus:ring-yellow-300/25"
-            />
-            <p className="text-xs text-white/70">Your fixed handle is @{chatProfile?.handle}. It keeps you recognisable if names match.</p>
-            {identityError && <p role="alert" className="text-xs text-amber-200">{identityError}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setProfileEditorOpen(false)} className="min-h-10 rounded-lg px-3 text-sm hover:bg-white/10">Cancel</button>
-              <button type="submit" disabled={profileSaving || !chatProfile} className="min-h-10 rounded-lg bg-yellow-400 px-4 text-sm font-semibold text-brand-ink disabled:opacity-60">
-                {profileSaving ? "Saving…" : "Save name"}
-              </button>
-            </div>
-          </form>
-        </div>
       )}
 
       <div className="chat-channel relative z-[80] shrink-0 px-0 py-3">
@@ -2747,6 +2735,7 @@ export default function MapChat({ launcherTarget = null }) {
                         try {
                           if (!saveChatSelection(window.localStorage, channel.id)) return;
                         } catch { /* Storage may be unavailable; keep the in-memory selection. */ }
+                        setMentionQuery(null);
                         if (channel.id !== channelId) {
                           messageGenerationRef.current += 1;
                           setMessages([]);
@@ -2831,26 +2820,24 @@ export default function MapChat({ launcherTarget = null }) {
             const liked = reactionState.myReaction === HEART_REACTION || reactionState.myReaction === "\u2764";
             const saved = savedMessages.includes(message.id);
             const own = ownMessageIds.includes(message.id);
-            const sender = message.author_handle
-              ? message.username || `Guest ${message.author_handle.slice(-4).toUpperCase()}`
-              : message.username ? `Legacy · ${message.username}` : "Legacy contributor";
-            const avatar = getChatAvatar(sender, message.author_handle);
+            const sender = message.author_handle || "Earlier passenger";
+            const avatar = getChatAvatar(message.author_color_token);
+            const messageSegments = getChatMentionSegments(message.message || "", channelParticipants);
 
             return (
               <div key={message.id || index} data-own={own} className="chat-message-row mb-5 flex w-full max-w-[94%] items-start gap-2.5">
                 <span
-                  className="chat-message-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[10px] font-bold tracking-tight"
+                  className="chat-message-avatar flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
                   style={{ backgroundColor: avatar.backgroundColor, color: "#fff" }}
                   aria-hidden="true"
                 >
-                  {avatar.initials}
+                  <UserRound size={18} strokeWidth={2} fill="#fff" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div data-own={own}
                     className="chat-message relative max-w-full text-white">
                     <div className="chat-message-meta mb-0.5 flex flex-wrap items-baseline gap-x-2">
                       <p className="text-sm font-bold">{sender}</p>
-                      {message.author_handle && <span className="text-xs text-white/75">@{message.author_handle}</span>}
                       <span className="text-xs text-white/75">{formatMessageTime(message.created_at)}</span>
                     </div>
 
@@ -2858,7 +2845,18 @@ export default function MapChat({ launcherTarget = null }) {
                       <div>
                         {message.message && (
                           <p className="break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-base leading-6">
-                            {message.message}
+                            {messageSegments.map((segment, segmentIndex) => segment.type === "mention" ? (
+                              <span
+                                key={`${segmentIndex}-${segment.handle}`}
+                                className="rounded-sm px-0.5 font-semibold"
+                                style={{
+                                  color: getChatMentionColor(segment.colorToken, effectiveTheme),
+                                  backgroundColor: effectiveTheme === "light" ? "#ffffff" : "#1f1f23",
+                                }}
+                              >
+                                {segment.value}
+                              </span>
+                            ) : segment.value)}
                           </p>
                         )}
 
@@ -2992,7 +2990,41 @@ export default function MapChat({ launcherTarget = null }) {
       )}
 
       <div inert={!channelId || channelMenuOpen} ref={chatComposerRef} className="chat-composer relative z-[70] shrink-0 p-3">
-
+        {mentionQuery && mentionSuggestions.length > 0 && (
+          <div
+            ref={mentionListRef}
+            id="chat-mention-suggestions"
+            role="listbox"
+            aria-label="People in this channel"
+            className="absolute bottom-[calc(100%+8px)] left-3 right-3 z-[150] max-h-[min(40dvh,240px)] overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#29292e] p-1 text-white shadow-2xl"
+          >
+            {mentionSuggestions.map((participant, index) => {
+              const avatar = getChatAvatar(participant.colorToken);
+              return (
+                <button
+                  key={participant.handle}
+                  id={`chat-mention-option-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={index === activeMentionIndex}
+                  data-active={index === activeMentionIndex}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseMention(participant)}
+                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-white/10 focus-visible:bg-white/10 focus-visible:outline-2 focus-visible:outline-yellow-300"
+                >
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                    style={{ backgroundColor: avatar.backgroundColor }}
+                    aria-hidden="true"
+                  >
+                    <UserRound size={15} color="#fff" fill="#fff" />
+                  </span>
+                  <span className="truncate">{participant.handle}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <>
           <div className="flex items-center gap-2">
           <div className="chat-compose-field flex min-w-0 flex-1 items-center gap-0.5 rounded-full border border-white/50 bg-transparent p-1 pl-1.5 focus-within:border-yellow-300 focus-within:ring-2 focus-within:ring-yellow-300/25">
@@ -3036,8 +3068,41 @@ export default function MapChat({ launcherTarget = null }) {
               rows={1}
               className="chat-message-input min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-base outline-none"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              aria-autocomplete="list"
+              aria-controls={mentionQuery && mentionSuggestions.length > 0 ? "chat-mention-suggestions" : undefined}
+              aria-expanded={Boolean(mentionQuery && mentionSuggestions.length > 0)}
+              aria-activedescendant={mentionQuery && mentionSuggestions.length > 0 ? `chat-mention-option-${activeMentionIndex}` : undefined}
+              onChange={handleMessageTextChange}
+              onClick={(event) => {
+                setMentionQuery(getChatMentionQuery(event.target.value, event.target.selectionStart ?? event.target.value.length));
+                setActiveMentionIndex(0);
+              }}
+              onBlur={(event) => {
+                if (!chatComposerRef.current?.contains(event.relatedTarget)) setMentionQuery(null);
+              }}
               onKeyDown={(e) => {
+                if (mentionSuggestions.length > 0 && mentionQuery) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const direction = e.key === "ArrowDown" ? 1 : -1;
+                    const nextIndex = (activeMentionIndex + direction + mentionSuggestions.length) % mentionSuggestions.length;
+                    setActiveMentionIndex(nextIndex);
+                    requestAnimationFrame(() => {
+                      mentionListRef.current?.children[nextIndex]?.scrollIntoView({ block: "nearest" });
+                    });
+                    return;
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    setMentionQuery(null);
+                    return;
+                  }
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    chooseMention(mentionSuggestions[activeMentionIndex] || mentionSuggestions[0]);
+                    return;
+                  }
+                }
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   sendMessage();

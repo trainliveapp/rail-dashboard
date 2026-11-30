@@ -4,11 +4,15 @@ import { readFile } from 'node:fs/promises'
 import {
   ALL_UPDATES,
   LIVE_PREFERENCES_KEY,
+  TICKER_SPEED_PX_PER_SECOND,
   enrichUpdates,
   matchesPreference,
   readPreferences,
   safeLineColor,
   savePreferences,
+  sortLiveUpdatesNewestFirst,
+  tickerCopiesToFillViewport,
+  tickerDurationMs,
   toggleStationSelection,
   validatePreferences,
 } from '../src/lib/liveTicker.js'
@@ -137,6 +141,29 @@ test('duplicate report IDs are represented once in the ticker', () => {
   assert.equal(enriched.length, 1)
 })
 
+test('ticker duration is based on measured travel distance at 55 CSS pixels per second', () => {
+  assert.equal(TICKER_SPEED_PX_PER_SECOND, 55)
+  assert.equal(tickerDurationMs(550), 10000)
+  assert.equal(tickerDurationMs(55), 1000)
+  assert.equal(tickerDurationMs(5500), 100000)
+})
+
+test('ticker repeats short queues enough to cover the viewport without omitting long queues', () => {
+  assert.equal(tickerCopiesToFillViewport(100, 390, 32), 4)
+  assert.equal(tickerCopiesToFillViewport(550, 390, 32), 1)
+  assert.equal(tickerCopiesToFillViewport(100, 1200, 32), 10)
+})
+
+test('ticker places the newest eligible report first while retaining every older active report', () => {
+  const reports = [
+    { id: 'older', created_at: '2026-11-29T10:00:00Z' },
+    { id: 'newest', created_at: '2026-11-30T10:00:00Z' },
+    { id: 'middle', created_at: '2026-11-29T12:00:00Z' },
+  ]
+  assert.deepEqual(sortLiveUpdatesNewestFirst(reports).map(report => report.id), ['newest', 'middle', 'older'])
+  assert.equal(reports.length, 3)
+})
+
 test('malformed and blocked localStorage fall back to all updates without breaking the session', () => {
   const malformed = storage()
   malformed.setItem(LIVE_PREFERENCES_KEY, '{bad json')
@@ -157,9 +184,10 @@ test('single-line colours are darkened for yellow; invalid and multi-line associ
   assert.notEqual(multiLine.lineIds.length, 1)
 })
 
-test('search panel has the approved station-only labels and reduced motion disables ticker animation', async () => {
-  const [component, css] = await Promise.all([
+test('station preferences and ticker controls preserve the required accessible motion options', async () => {
+  const [component, ticker, css] = await Promise.all([
     readFile(new URL('../src/components/LiveTickerPreferences.jsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/TopPromoBar.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/index.css', import.meta.url), 'utf8'),
   ])
   assert.match(component, /Personalise/)
@@ -167,7 +195,13 @@ test('search panel has the approved station-only labels and reduced motion disab
   assert.match(component, /Search for a station…/)
   assert.match(component, /Apply \(\{selectedIds\.length\}\/3\)/)
   assert.doesNotMatch(component, /Railway lines|location-pin|train icon/i)
-  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?\.live-ticker-track \{ animation: none; \}/)
+  assert.match(ticker, /aria-label=\{paused \? 'Resume LIVE ticker' : 'Pause LIVE ticker'\}/)
+  assert.match(ticker, /aria-label="Read full live reports"/)
+  assert.match(ticker, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/)
+  assert.match(ticker, /reducedMotion \|\| !trackElement/)
+  assert.match(ticker, /aria-hidden="true"/)
+  assert.match(css, /\.live-ticker-control \{[^}]*width: 44px; height: 44px/)
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?\.live-ticker-viewport \{ overflow-x: auto; \}/)
   assert.match(css, /\.live-preferences-results \{[^}]*overflow-y: auto/)
   assert.match(css, /--color-brand-live-blue: #0864C7/)
   assert.match(css, /env\(safe-area-inset-bottom\)/)

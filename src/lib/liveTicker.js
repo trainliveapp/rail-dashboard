@@ -1,6 +1,20 @@
 export const LIVE_PREFERENCES_KEY = 'stationlive-live-preferences-v2'
+export const TICKER_SPEED_PX_PER_SECOND = 55
 const LEGACY_LIVE_PREFERENCES_KEY = 'stationlive-live-preferences-v1'
 export const ALL_UPDATES = { mode: 'all', ids: [] }
+
+export function tickerDurationMs(travelDistance) {
+  return travelDistance / TICKER_SPEED_PX_PER_SECOND * 1000
+}
+
+export function tickerCopiesToFillViewport(runWidth, viewportWidth, gap) {
+  return Math.max(1, Math.ceil((viewportWidth + gap) / (runWidth + gap)))
+}
+
+export function sortLiveUpdatesNewestFirst(items) {
+  return [...items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+}
+
 export function validatePreferences(value, metadata) {
   if (!value || value.mode !== 'stations') return ALL_UPDATES
   const valid = new Set((metadata?.stations || []).map(item => item.id))

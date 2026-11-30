@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ensureChatIdentity, updateChatDisplayName, validateChatDisplayName } from '../src/lib/chatIdentity.js'
+import { ensureChatIdentity, isValidChatNickname } from '../src/lib/chatIdentity.js'
 
-function fakeClient({ session = null, profile = { handle: 'guest123456789abc', display_name: 'Guest 9ABC' } } = {}) {
+function fakeClient({ session = null, profile = { handle: 'RailFox42', display_name: 'RailFox42', color_token: 'blue' } } = {}) {
   const calls = []
   let currentSession = session
   const client = {
@@ -20,7 +20,6 @@ function fakeClient({ session = null, profile = { handle: 'guest123456789abc', d
     },
     async rpc(name, args) {
       calls.push({ name, args })
-      if (name === 'set_chat_display_name') return { data: [{ ...profile, display_name: args.p_display_name }], error: null }
       return { data: [profile], error: null }
     },
   }
@@ -32,7 +31,7 @@ test('anonymous identity restores a persisted session rather than signing in aga
   const identity = await ensureChatIdentity(client)
 
   assert.equal(identity.user.id, 'persisted-user')
-  assert.equal(identity.profile.handle, 'guest123456789abc')
+  assert.equal(identity.profile.handle, 'RailFox42')
   assert.deepEqual(client.calls, ['getSession', { name: 'get_my_chat_profile', args: undefined }])
 })
 
@@ -69,20 +68,19 @@ test('missing Supabase CAPTCHA token explains the required public site-key confi
   )
 })
 
-test('display names allow duplicates but reject invalid and reserved names', () => {
-  assert.equal(validateChatDisplayName('  London   Commuter  '), 'London Commuter')
-  assert.equal(validateChatDisplayName('London Commuter'), validateChatDisplayName('London Commuter'))
-  for (const value of ['', 'A', 'x'.repeat(33), 'admin', 'SYSTEM', 'bad\nname', null]) {
-    assert.throws(() => validateChatDisplayName(value))
+test('nicknames are short ASCII identifiers and match the profile display name', async () => {
+  for (const value of ['RailFox42', 'Platform7', 'A1', 'X'.repeat(16)]) {
+    assert.equal(isValidChatNickname(value), true)
   }
-})
-
-test('display-name update sends only the editable field and retains the handle', async () => {
-  const client = fakeClient()
-  const profile = await updateChatDisplayName(client, 'A commuter')
-  const request = client.calls.find((call) => call?.name === 'set_chat_display_name')
-
-  assert.deepEqual(request.args, { p_display_name: 'A commuter' })
-  assert.equal(profile.handle, 'guest123456789abc')
-  assert.equal(profile.display_name, 'A commuter')
+  for (const value of ['', 'A', 'X'.repeat(17), 'Rail Fox', 'RäilFox', 'Rail-Fox', null]) {
+    assert.equal(isValidChatNickname(value), false)
+  }
+  await assert.rejects(
+    ensureChatIdentity(fakeClient({ profile: { handle: 'RailFox42', display_name: 'OtherName', color_token: 'blue' } })),
+    /Chatter profile could not be loaded/
+  )
+  await assert.rejects(
+    ensureChatIdentity(fakeClient({ profile: { handle: 'RailFox42', display_name: 'RailFox42', color_token: 'unapproved' } })),
+    /Chatter profile could not be loaded/
+  )
 })

@@ -1,9 +1,10 @@
 # Chatter realtime and guest identity rollout
 
-This change adds anonymous Supabase Auth identities, server-assigned Chatter
-handles, owner-only display-name updates, message idempotency, and per-account
-message throttling. It does not apply database migrations or change the live
-project.
+This change adds anonymous Supabase Auth identities, server-assigned railway
+nicknames and avatar colours, message idempotency, per-account message
+throttling, and current-channel mention suggestions. Nicknames are immutable
+and also serve as mention handles. It does not apply database migrations or
+change the live project.
 
 ## Test and migration order
 
@@ -12,9 +13,13 @@ project.
 2. Apply all earlier repository migrations through
    `20261123000000_chat_realtime_publication.sql` to a disposable Supabase
    project first.
-3. Apply `20261125000000_chatter_anonymous_identity.sql` to that project.
-   Existing messages remain unchanged and have null identity fields; their old
-   author labels are rendered as legacy labels rather than assigned new handles.
+3. Apply `20261125000000_chatter_anonymous_identity.sql`, then
+   `20261130000000_chatter_rail_nicknames.sql` to that project. The latter
+   assigns unique nicknames and approved colour tokens to profiles. It updates
+   message identity snapshots only where an authenticated author ID already
+   establishes ownership. Unmapped historical messages remain unchanged in the
+   database and display as **Earlier passenger**; they are not matched by
+   nickname or old label.
 4. Enable anonymous sign-ins in the Supabase Dashboard under **Authentication
    → Sign In / Providers → Anonymous Sign-Ins**.
 5. In **Database → Publications → `supabase_realtime`**, verify
@@ -36,7 +41,7 @@ project.
      new anonymous sessions will be rejected.
    - For local development, copy `.env.example` to `.env.local`, set the public
      `VITE_TURNSTILE_SITE_KEY`, and restart Vite. `.env.local` is gitignored.
-8. Build and deploy the frontend only after the migration and settings are
+8. Build and deploy the frontend only after both migrations and settings are
    approved and verified in the test project. The frontend and migration must
    roll out together because direct message inserts are intentionally revoked.
 
@@ -53,11 +58,12 @@ checks ownership.
 
 ## Rollback and lifecycle
 
-The migration preserves old messages and adds nullable attribution fields; it
-does not rewrite historical authors. Do not drop the new columns, profile rows,
-or idempotency index during rollback. New messages reference the Auth UUID and
-keep a public handle snapshot; deleting an Auth user nulls the message's
-`author_id` while retaining the historical handle.
+The identity migration preserves old messages and adds nullable attribution
+fields; the nickname migration only updates messages whose `author_id` already
+maps to a profile. Do not drop the new columns, profile rows, or idempotency
+index during rollback. New messages reference the Auth UUID and keep a public
+nickname and colour snapshot; deleting an Auth user nulls the message's
+`author_id` while retaining the historical identity snapshot.
 
 Because the migration revokes direct inserts, an older frontend that inserts
 directly into `chat_messages` is not a compatible rollback. If a release must
@@ -74,8 +80,8 @@ retention policy before scheduling account deletion.
 
 Use two phones or isolated browser sessions on the same line: send both ways,
 switch channels, background/foreground one client, and reconnect it after a
-network interruption. Confirm delivery without reload, stable handles after
-refresh, fixed handles after name edits, duplicate names distinguished by
-handle, and a single row after retrying a send. Inspect browser WebSocket errors
-and Supabase Auth/database usage. Do not test against production without an
-approved test window.
+network interruption. Confirm delivery without reload, stable nicknames after
+refresh, case-insensitive uniqueness, channel-local mention suggestions and
+highlighting, and a single row after retrying a send. Inspect browser WebSocket
+errors and Supabase Auth/database usage. Do not test against production without
+an approved test window.

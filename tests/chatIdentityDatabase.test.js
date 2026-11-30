@@ -18,6 +18,10 @@ test('database protects chat identity and makes sends idempotent', {
     new URL('../supabase/migrations/20261125000000_chatter_anonymous_identity.sql', import.meta.url),
     'utf8'
   )
+  const nicknameMigration = await readFile(
+    new URL('../supabase/migrations/20261130000000_chatter_rail_nicknames.sql', import.meta.url),
+    'utf8'
+  )
 
   try {
     await db.exec(`
@@ -62,17 +66,25 @@ test('database protects chat identity and makes sends idempotent', {
       values ('${legacyMessage}', 'Old label', 'Old message', 'central', 'underground_central');
     `)
     await db.exec(migration)
+    await db.exec(nicknameMigration)
     await db.exec(`insert into auth.users (id) values ('${firstUser}'), ('${secondUser}')`)
 
-    const profiles = await db.query('select user_id, handle, display_name from public.chat_profiles order by user_id')
+    const profiles = await db.query('select user_id, handle, display_name, color_token from public.chat_profiles order by user_id')
     assert.equal(profiles.rows.length, 2)
-    assert.notEqual(profiles.rows[0].handle, profiles.rows[1].handle)
-    assert.match(profiles.rows[0].handle, /^guest[0-9a-f]{12}$/)
-    assert.equal(profiles.rows[0].display_name, `Guest ${profiles.rows[0].handle.slice(-4).toUpperCase()}`)
+    assert.notEqual(profiles.rows[0].handle.toLowerCase(), profiles.rows[1].handle.toLowerCase())
+    for (const profile of profiles.rows) {
+      assert.match(profile.handle, /^[A-Za-z][A-Za-z0-9]{1,15}$/)
+      assert.equal(profile.display_name, profile.handle)
+      assert.match(profile.color_token, /^(blue|green|violet|rose|cyan|amber|indigo|slate|teal|magenta|orange|forest)$/)
+    }
     await db.exec(`insert into auth.users (id) values ('${thirdUser}')`)
-    await assert.rejects(db.exec(
-      `update public.chat_profiles set handle = '${profiles.rows[0].handle}' where user_id = '${thirdUser}'`
-    ), /duplicate key/)
+    const fourthUser = '00000000-0000-0000-0000-000000000004'
+    await db.exec(`insert into auth.users (id) values ('${fourthUser}')`)
+    await assert.rejects(db.exec(`
+      update public.chat_profiles
+      set handle = lower('${profiles.rows[0].handle}'), display_name = lower('${profiles.rows[0].handle}')
+      where user_id = '${fourthUser}'
+    `), /duplicate key/)
 
     const legacy = await db.query('select username, author_id, author_handle from public.chat_messages where id = $1', [legacyMessage])
     assert.deepEqual(legacy.rows[0], { username: 'Old label', author_id: null, author_handle: null })
@@ -81,7 +93,6 @@ test('database protects chat identity and makes sends idempotent', {
       await db.exec('reset role; set role authenticated')
       await db.query("select set_config('request.jwt.claim.sub', $1, false)", [id])
     }
-    const updateName = (name) => db.query('select * from public.set_chat_display_name($1)', [name])
     const send = (clientId, content) => db.query(
       'select * from public.send_chat_message($1::uuid, $2, $3, $4, $5, $6)',
       [clientId, content, 'central', 'underground_central', null, null]
@@ -89,7 +100,6 @@ test('database protects chat identity and makes sends idempotent', {
 
     await asUser(firstUser)
     const originalHandle = profiles.rows[0].handle
-    await updateName('London Commuter')
     await assert.rejects(db.query('update public.chat_profiles set handle = $1', [originalHandle]), /permission denied/)
     await assert.rejects(db.exec('select user_id from public.chat_profiles'), /permission denied/)
     await assert.rejects(db.exec(`
@@ -103,7 +113,7 @@ test('database protects chat identity and makes sends idempotent', {
     const retry = (await send(clientMessageId, 'hello')).rows[0]
     assert.equal(firstSend.id, retry.id)
     assert.equal(firstSend.author_id, firstUser)
-    assert.equal(firstSend.username, 'London Commuter')
+    assert.equal(firstSend.username, originalHandle)
     assert.equal(firstSend.line, 'central')
     assert.equal(firstSend.channel_id, 'underground_central')
     assert.equal(firstSend.author_handle, originalHandle)
@@ -116,13 +126,9 @@ test('database protects chat identity and makes sends idempotent', {
     )
 
     await asUser(secondUser)
-    await updateName('London Commuter')
     const secondSend = (await send('20000000-0000-0000-0000-000000000002', 'hello')).rows[0]
-    assert.equal(secondSend.username, 'London Commuter')
+    assert.equal(secondSend.username, profiles.rows[1].handle)
     assert.notEqual(secondSend.author_handle, firstSend.author_handle)
-    await assert.rejects(db.exec(
-      "select * from public.set_chat_display_name('admin')"
-    ), /CHAT_DISPLAY_NAME_INVALID/)
     await assert.rejects(db.exec(`
       insert into public.chat_message_reactions (message_id, user_id, reaction)
       values ('${firstSend.id}', '${firstUser}', '❤️')
