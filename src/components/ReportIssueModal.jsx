@@ -42,7 +42,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
   const cooldown = useReportCooldown()
 
   const matchedStation = resolveReportStation(stationQuery)
-  const canUndo = cooldown.canUndo(matchedStation?.name, category)
+  const canUndo = cooldown.canUndo(matchedStation?.canonicalId, matchedStation?.name, category)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -60,6 +60,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
     setSubmitting(true)
     try {
       const report = {
+        stationId: matchedStation.canonicalId,
         stationName: matchedStation.name,
         category,
         label: cat.label.toUpperCase(),
@@ -67,7 +68,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
         message: `${cat.label} reported at ${matchedStation.name}.`,
         whereOn: null,
       }
-      const savedReport = canUndo ? await undoReport(cooldown.reportId(matchedStation.name, category)) : await postReport(report)
+      const savedReport = canUndo ? await undoReport(cooldown.reportId(matchedStation.canonicalId, matchedStation.name, category)) : await postReport(report)
       setSaved(true)
       onReportSubmitted?.(savedReport)
     } catch (err) {
@@ -107,7 +108,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
         <div className="report-options mb-6">
           {reportCategories.map((cat) => {
             const active = category === cat.key
-            const reported = cooldown.canUndo(matchedStation?.name, cat.key)
+            const reported = cooldown.canUndo(matchedStation?.canonicalId, matchedStation?.name, cat.key)
             return (
               <button
                 type="button"

@@ -101,7 +101,7 @@ export default function useReportCooldown() {
       window.clearTimeout(timer)
       if (document.visibilityState === 'hidden') return
       const nextExpiry = state.reduce((earliest, submission) => {
-        const expiresAt = Number(submission.nextAllowedAt)
+        const expiresAt = Number(submission.expiresAt)
         const reportIsActive = !submission.undone &&
           ['ACTIVE', 'CONFIRMED'].includes(submission.report?.status || 'ACTIVE')
         return reportIsActive && expiresAt > now ? Math.min(earliest, expiresAt) : earliest
@@ -125,7 +125,7 @@ export default function useReportCooldown() {
     requiresCaptcha,
     identityError,
     notice: `Tap an issue to report it; tap again to deselect. Each issue counts once per person within ${REPORT_COOLDOWN_MS / 60000} minutes.`,
-    canUndo: (stationName, category) => canUndoReport(state, stationName, category, now),
-    reportId: (stationName, category) => getIconSubmission(state, stationName, category)?.report?.id,
+    canUndo: (stationId, stationName, category) => canUndoReport(state, stationId, stationName, category, now),
+    reportId: (stationId, stationName, category) => getIconSubmission(state, stationId, stationName, category)?.report?.id,
   }
 }

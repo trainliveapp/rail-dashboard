@@ -12,6 +12,7 @@ test('the browse list contains every downloaded station and existing map station
   }
   for (const station of stations) {
     assert.equal(resolveReportStation(station.name)?.name, station.name)
+    assert.equal(resolveReportStation(station.name)?.canonicalId, station.id)
   }
   assert.equal(new Set(reportStations.map((s) => s.searchName)).size, reportStations.length)
   assert.deepEqual(reportStations.map((s) => s.name), reportStations.map((s) => s.name).sort((a, b) => a.localeCompare(b, 'en-GB')))
@@ -24,6 +25,7 @@ test('search finds stations across Great Britain and prioritizes exact codes', (
   assert.equal(findReportStations(' vic ')[0].code, 'VIC')
   assert.equal(resolveReportStation('bhm').name, 'Birmingham New Street')
   assert.equal(resolveReportStation("London King's Cross").code, 'KGX')
+  assert.equal(resolveReportStation('Birmingham New Street').canonicalId, 'birmingham-new-street')
 })
 
 test('partial or unknown station names cannot be submitted', () => {
