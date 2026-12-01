@@ -22,6 +22,19 @@ export function subscribeToStationReviews(stationId, onChange) {
   }
 }
 
+export function subscribeToStationScores(onChange) {
+  const onLocalChange = () => onChange()
+  window.addEventListener('station-review-saved', onLocalChange)
+  const channel = isSupabaseConfigured ? supabase
+    .channel(`station-review-scores-${crypto.randomUUID()}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'station_ratings' }, onChange)
+    .subscribe() : null
+  return () => {
+    window.removeEventListener('station-review-saved', onLocalChange)
+    if (channel) supabase.removeChannel(channel)
+  }
+}
+
 export async function getMyStationReview(stationId) {
   if (!isSupabaseConfigured) throw new Error('Station reviews are currently unavailable.')
   const { data, error } = await supabase.rpc('get_my_station_review', {

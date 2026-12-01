@@ -7,11 +7,12 @@ import navigationIconUrl from '../assets/station-live-navigation-clean.svg'
 import { LocateFixed, Flag, Plus, Minus, CheckCircle2 } from 'lucide-react'
 import { lines, housingPins, coffeePins, liveEventPin, stations } from '../data/mockData'
 import { tubeLineGeometry } from '../data/tubeLineGeometry'
-import { getStationScores } from '../lib/stationRatings'
+import { getStationScores, subscribeToStationScores } from '../lib/stationRatings'
 import ReportIssueModal from './ReportIssueModal'
 import StationPopup from './StationPopup'
 import { animateHeadingUp } from '../lib/travelHeading'
 import { attachCooperativeMapGestures } from '../lib/cooperativeMapGestures'
+import { chooseRatingBadgePlacement } from '../lib/stationRatingMarkerLayout'
 
 const CENTER = [51.5246, -0.1339]
 const MAP_THEMES = {
@@ -120,18 +121,144 @@ function endpointIcon(kind) {
 }
 
 function stationIcon(score, size = 18) {
-  if (!score || !score.ratingCount) {
-    return badgeIcon('metro', '#1e293b', size)
-  }
+  const overallScore = Number(score?.overallScore)
+  const hasRating = Number(score?.ratingCount) > 0 && Number.isFinite(overallScore)
+  const rating = hasRating ? overallScore.toFixed(1) : null
   return L.divIcon({
-    html: `<div style="position:relative;width:${size}px;height:${size}px;">
-      ${`<div style="width:${size}px;height:${size}px;border-radius:9999px;background:#1e293b;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35);">${ICONS.metro}</div>`}
-      <div style="position:absolute;top:-8px;right:-22px;background:white;padding:2px 6px;border-radius:9999px;font-size:10px;font-weight:600;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap;">★ ${score.overallScore.toFixed(1)}</div>
+    html: `<div class="station-marker-layout" style="--station-marker-size:${size}px">
+      <div class="station-marker-train">${ICONS.metro}</div>
+      ${rating ? `<span class="station-marker-rating" data-placement="right" aria-label="Station rating ${rating} out of 5">★ ${rating}</span>` : ''}
     </div>`,
-    className: '',
+    className: 'station-marker-icon',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
+}
+
+function screenRect(element) {
+  if (!element) return null
+  const { left, top, right, bottom, width, height } = element.getBoundingClientRect()
+  return width > 0 && height > 0 ? { left, top, right, bottom } : null
+}
+
+function overlapsViewport(rect, viewport, padding = 0) {
+  return rect.right >= viewport.left - padding &&
+    rect.left <= viewport.right + padding &&
+    rect.bottom >= viewport.top - padding &&
+    rect.top <= viewport.bottom + padding
+}
+
+function StationRatingLayout({ layoutVersion }) {
+  const map = useMap()
+
+  useEffect(() => {
+    const container = map.getContainer()
+    const mapPanel = container.closest('.map-panel')
+    if (!mapPanel) return undefined
+
+    let timer = null
+    let lastLayoutAt = 0
+    let lastSize = `${container.clientWidth}x${container.clientHeight}`
+
+    const layout = () => {
+      const viewportRect = screenRect(container)
+      if (!viewportRect) return
+
+      const entries = [...container.querySelectorAll('.leaflet-marker-icon.station-marker-icon')]
+        .map((root) => ({
+          badge: root.querySelector('.station-marker-rating'),
+          marker: screenRect(root.querySelector('.station-marker-train')),
+        }))
+        .filter((entry) => entry.marker)
+      const nearbyEntries = entries.filter((entry) => overlapsViewport(entry.marker, viewportRect, 96))
+      const markerObstacles = nearbyEntries.map((entry) => entry.marker)
+      const fixedObstacles = [
+        ...mapPanel.querySelectorAll('.leaflet-tooltip, .leaflet-popup, .leaflet-control, .map-controls button, .report-banner-in, .map-location-toast, .map-gesture-hint'),
+      ]
+      const pageRoot = mapPanel.closest('.homepage') || mapPanel.parentElement
+      if (pageRoot) {
+        fixedObstacles.push(...pageRoot.querySelectorAll('.community-check-notification, [data-community-check-notification]'))
+      }
+      const featureHost = mapPanel.parentElement
+      if (featureHost) {
+        fixedObstacles.push(...featureHost.querySelectorAll('.desktop-station-actions > *, .station-actions > *'))
+      }
+      const otherMarkerObstacles = [
+        ...container.querySelectorAll('.leaflet-marker-icon:not(.station-marker-icon)'),
+      ].map(screenRect)
+      const obstacles = [
+        ...markerObstacles,
+        ...fixedObstacles.map(screenRect),
+        ...otherMarkerObstacles,
+      ].filter(Boolean)
+      const placed = []
+
+      for (const entry of nearbyEntries) {
+        if (!entry.badge) continue
+        const { width, height } = entry.badge.getBoundingClientRect()
+        const result = width && height ? chooseRatingBadgePlacement({
+          markerRect: entry.marker,
+          badgeSize: { width, height },
+          viewportRect,
+          obstacles: obstacles.filter((obstacle) => obstacle !== entry.marker),
+          reserved: placed,
+        }) : null
+        entry.badge.dataset.placement = result?.placement || 'hidden'
+        if (result) placed.push(result.rect)
+      }
+
+      for (const entry of entries) {
+        if (entry.badge && !nearbyEntries.includes(entry)) entry.badge.dataset.placement = 'hidden'
+      }
+    }
+
+    const schedule = () => {
+      const delay = 80 - (performance.now() - lastLayoutAt)
+      if (delay <= 0) {
+        if (timer !== null) window.clearTimeout(timer)
+        timer = null
+        lastLayoutAt = performance.now()
+        layout()
+      } else if (timer === null) {
+        timer = window.setTimeout(() => {
+          timer = null
+          lastLayoutAt = performance.now()
+          layout()
+        }, delay)
+      }
+    }
+
+    const onResize = () => {
+      const size = `${container.clientWidth}x${container.clientHeight}`
+      if (size !== lastSize) {
+        lastSize = size
+        map.invalidateSize({ pan: false, debounceMoveend: true })
+      }
+      schedule()
+    }
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize)
+    observer?.observe(container)
+    observer?.observe(mapPanel)
+    if (mapPanel.parentElement) observer?.observe(mapPanel.parentElement)
+
+    map.on('move zoom rotate resize popupopen popupclose layeradd layerremove', schedule)
+    window.addEventListener('resize', onResize)
+    window.addEventListener('orientationchange', onResize)
+    document.fonts?.addEventListener('loadingdone', schedule)
+    document.fonts?.ready.then(schedule)
+    schedule()
+
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+      observer?.disconnect()
+      map.off('move zoom rotate resize popupopen popupclose layeradd layerremove', schedule)
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+      document.fonts?.removeEventListener('loadingdone', schedule)
+    }
+  }, [map, layoutVersion])
+
+  return null
 }
 
 function ratingIcon(rating, color = '#7f1d1d') {
@@ -323,7 +450,23 @@ export default function MapPanel({
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
 
   useEffect(() => {
-    getStationScores(stations.map((s) => s.id)).then(setStationScores)
+    let active = true
+    let refreshTimer
+    const refreshScores = () => {
+      window.clearTimeout(refreshTimer)
+      refreshTimer = window.setTimeout(() => {
+        getStationScores(stations.map((station) => station.id))
+          .then((scores) => { if (active) setStationScores(scores) })
+          .catch((error) => console.error('Could not refresh station map ratings:', error))
+      }, 100)
+    }
+    const unsubscribe = subscribeToStationScores(refreshScores)
+    refreshScores()
+    return () => {
+      active = false
+      window.clearTimeout(refreshTimer)
+      unsubscribe()
+    }
   }, [])
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
@@ -440,6 +583,7 @@ export default function MapPanel({
         className="w-full h-full"
       >
         <MapBridge mapRef={mapRef} />
+        <StationRatingLayout layoutVersion={stationScores} />
         <ZoomTracker onZoomChange={setZoom} />
         <CooperativeGestures onHint={setGestureHint} onInteraction={suspendFollow} />
         
