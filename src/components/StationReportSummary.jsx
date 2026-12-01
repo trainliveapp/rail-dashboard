@@ -36,11 +36,11 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
   const [reportError, setReportError] = useState(false)
   const [scoreError, setScoreError] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [submittingCategory, setSubmittingCategory] = useState(null)
+  const [submittingCategories, setSubmittingCategories] = useState(() => new Set())
   const [submitNotice, setSubmitNotice] = useState('')
   const [submitError, setSubmitError] = useState('')
   const cooldown = useReportCooldown()
-  const submittingRef = useRef(false)
+  const submittingRef = useRef(new Set())
   const currentStationRef = useRef(station.id)
   currentStationRef.current = station.id
   const bodyRef = useRef(null)
@@ -59,15 +59,17 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
   }, [station.id])
 
   const reportIssue = async (category) => {
-    if (submittingRef.current) return
-    const undoing = cooldown.canUndo(station.name, category.key)
-    submittingRef.current = true
-    setSubmittingCategory(category.key)
+    const pendingKey = `${station.id}:${category.key}`
+    if (submittingRef.current.has(pendingKey)) return
+    const undoing = cooldown.canUndo(station.id, station.name, category.key)
+    submittingRef.current.add(pendingKey)
+    setSubmittingCategories(new Set(submittingRef.current))
     setSubmitNotice('')
     setSubmitError('')
     const stationId = station.id
     try {
-      const savedReport = undoing ? await undoReport(cooldown.reportId(station.name, category.key)) : await postReport({
+      const savedReport = undoing ? await undoReport(cooldown.reportId(station.id, station.name, category.key)) : await postReport({
+        stationId,
         stationName: station.name,
         category: category.key,
         label: category.label.toUpperCase(),
@@ -83,8 +85,8 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
     } catch (error) {
       if (currentStationRef.current === stationId) setSubmitError(error.message || 'Could not save your report. Tap the issue to try again.')
     } finally {
-      submittingRef.current = false
-      setSubmittingCategory(null)
+      submittingRef.current.delete(pendingKey)
+      setSubmittingCategories(new Set(submittingRef.current))
     }
   }
 
@@ -142,16 +144,19 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
     </header>
     <div ref={bodyRef} className={`station-summary-body relative min-h-0 overflow-y-auto overscroll-contain ${mobile ? 'p-2.5' : 'max-h-[min(65dvh,560px)] p-3'}`}>
       <h4 className="mb-1 text-sm font-bold">Seen Something?</h4>
-      <p className="!mt-0 !mb-3 text-xs text-slate-600">Tap an issue to report it across the whole station; tap again to deselect. Each issue counts once per person within 30 minutes. Use the detailed report form to choose specific lines.</p>
+      <p className="!mt-0 !mb-3 text-xs text-slate-600">Tap an issue to report it across the whole station; tap again to deselect. Each issue counts once per person within 5 minutes. Use the detailed report form to choose specific lines.</p>
       {submitNotice && <p role="status" className="!my-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">{submitNotice}</p>}
       {submitError && <p role="alert" className="!my-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{submitError}</p>}
-      <div className="station-report-grid mb-2 grid grid-cols-3 gap-2" aria-busy={Boolean(submittingCategory)}>
-        {stationReportCategories.map((cat) => <button type="button" key={cat.key} onClick={() => reportIssue(cat)} disabled={Boolean(submittingCategory)} aria-pressed={cooldown.canUndo(station.name, cat.key)} aria-label={`${cooldown.canUndo(station.name, cat.key) ? 'Deselect' : 'Report'} ${cat.label} at ${station.name}`} className="station-report-tile flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-brand-line bg-white px-3 py-4 text-center text-sm font-medium text-brand-slate transition-colors hover:border-brand-blue hover:bg-blue-50 aria-pressed:border-brand-blue aria-pressed:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:cursor-not-allowed disabled:opacity-60">
+      <div className="station-report-grid mb-2 grid grid-cols-3 gap-2" aria-busy={submittingCategories.size > 0}>
+        {stationReportCategories.map((cat) => {
+          const reported = cooldown.canUndo(station.id, station.name, cat.key)
+          const saving = submittingCategories.has(`${station.id}:${cat.key}`)
+          return <button type="button" key={cat.key} onClick={() => reportIssue(cat)} disabled={saving} aria-pressed={reported} aria-label={`${reported ? 'Deselect' : 'Report'} ${cat.label} at ${station.name}`} className="station-report-tile flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-brand-line bg-white px-3 py-4 text-center text-sm font-medium text-brand-slate transition-colors hover:border-brand-blue hover:bg-blue-50 aria-pressed:border-brand-blue aria-pressed:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue disabled:cursor-not-allowed disabled:opacity-60">
           <span className="report-image-slot" aria-hidden="true">
             <ReportCategoryImage category={cat.key} className="report-category-image" />
           </span>
-          <span className="flex min-h-9 items-center break-words leading-tight">{cat.label}</span>{submittingCategory === cat.key ? <span role="status" className="flex items-center gap-1 text-xs"><Loader2 size={14} className="animate-spin" /> Saving…</span> : <strong className={`text-xs ${counts[cat.key] > 0 ? 'text-red-600' : 'text-slate-500'}`}>{loading || reportError ? '—' : counts[cat.key]}</strong>}
-        </button>)}
+          <span className="flex min-h-9 items-center break-words leading-tight">{cat.label}</span>{saving ? <span role="status" className="flex items-center gap-1 text-xs"><Loader2 size={14} className="animate-spin" /> Saving…</span> : <strong className={`text-xs ${counts[cat.key] > 0 ? 'text-red-600' : 'text-slate-500'}`}>{loading || reportError ? '—' : counts[cat.key]}</strong>}
+        </button>})}
       </div>
       <div ref={reviewRef}>
       {reviewContent || <>

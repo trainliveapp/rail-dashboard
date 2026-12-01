@@ -18,7 +18,7 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const cooldown = useReportCooldown()
-  const canUndo = cooldown.canUndo(station.name, selected?.key)
+  const canUndo = cooldown.canUndo(station.id, station.name, selected?.key)
 
   useEffect(() => {
     let cancelled = false
@@ -38,7 +38,8 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
     setSubmitting(true)
     setError('')
     try {
-      const savedReport = canUndo ? await undoReport(cooldown.reportId(station.name, selected.key)) : await postReport({
+      const savedReport = canUndo ? await undoReport(cooldown.reportId(station.id, station.name, selected.key)) : await postReport({
+        stationId: station.id,
         stationName: station.name,
         category: selected.key,
         label: selected.label.toUpperCase(),
@@ -102,7 +103,7 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
                 </span>
                 <span className="flex min-h-10 items-center break-words leading-tight">{cat.label}</span>
                 <span className="text-xs text-slate-400">{counts[cat.key] ?? 0} reported</span>
-                {cooldown.canUndo(station.name, cat.key) && <span className="text-xs text-emerald-700">Reported</span>}
+                {cooldown.canUndo(station.id, station.name, cat.key) && <span className="text-xs text-emerald-700">Reported</span>}
                 {isSelected && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-brand-blue"><Check size={12} className="text-white" strokeWidth={3} /></span>}
               </button>
             )
