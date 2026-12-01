@@ -1,6 +1,6 @@
 const tflSource = {
   sourceUrl: 'https://content.tfl.gov.uk/tfl-colour-standard.pdf',
-  verificationDate: '2026-11-30',
+  verificationDate: '2026-11-29',
   verificationStatus: 'verified',
 }
 
@@ -8,9 +8,10 @@ const tfl = (brandHex) => ({ brandHex, ...tflSource })
 const nationalRailCandidate = (brandHex) => ({
   brandHex,
   sourceUrl: 'https://www.nationalrail.co.uk/travel-information/find-a-train-company/',
-  verificationDate: '2026-11-30',
+  sourceDate: '2026-11-29',
+  verificationDate: '2026-12-01',
   verificationStatus: 'approval-required',
-  verificationNote: 'Candidate supplied in Issue 03; not verified against current operator digital assets.',
+  verificationNote: 'National Rail directory verifies the operator inventory only, not this HEX. Official colour evidence and approval are still required before release.',
 })
 
 export const CHAT_CHANNEL_COLOR_REGISTRY = Object.freeze({
@@ -23,9 +24,17 @@ export const CHAT_CHANNEL_COLOR_REGISTRY = Object.freeze({
   underground_metropolitan: tfl('#9B0058'),
   underground_northern: tfl('#000000'),
   underground_piccadilly: tfl('#0019A8'),
+  underground_waterloo_city: tfl('#76D0BD'),
+  london_underground: tfl('#0019A8'),
   underground_victoria: tfl('#039BE5'),
   underground_elizabeth: tfl('#60399E'),
   london_overground: tfl('#FA7B05'),
+  overground_liberty: tfl('#5D6061'),
+  overground_lioness: tfl('#FAA61A'),
+  overground_mildmay: tfl('#0077AD'),
+  overground_suffragette: tfl('#5BBD72'),
+  overground_weaver: tfl('#823A62'),
+  overground_windrush: tfl('#ED1B00'),
   dlr: tfl('#00AFAD'),
   london_trams: tfl('#5FB526'),
   national_rail_avanti_west_coast: nationalRailCandidate('#004354'),

@@ -7,7 +7,8 @@ test('London selector preserves the approved exact order', () => {
   assert.deepEqual(MAIN_CHAT_CHANNELS.map(c => c.displayName), [
     'Central Line', 'Jubilee Line',
     'Northern Line', 'Piccadilly Line', 'Victoria Line', 'District Line', 'Circle Line',
-    'Hammersmith & City Line', 'Metropolitan Line', 'Bakerloo Line', 'Elizabeth Line', 'London Overground', 'DLR', 'London Trams',
+    'Hammersmith & City Line', 'Metropolitan Line', 'Bakerloo Line', 'Waterloo & City Line', 'London Underground', 'Elizabeth Line',
+    'London Overground', 'Liberty', 'Lioness', 'Mildmay', 'Suffragette', 'Weaver', 'Windrush', 'DLR', 'London Trams',
   ]);
 });
 
@@ -63,9 +64,17 @@ test('TfL channel colours match the published Colour Standard values', () => {
     underground_metropolitan: '#9B0058',
     underground_northern: '#000000',
     underground_piccadilly: '#0019A8',
+    underground_waterloo_city: '#76D0BD',
+    london_underground: '#0019A8',
     underground_victoria: '#039BE5',
     underground_elizabeth: '#60399E',
     london_overground: '#FA7B05',
+    overground_liberty: '#5D6061',
+    overground_lioness: '#FAA61A',
+    overground_mildmay: '#0077AD',
+    overground_suffragette: '#5BBD72',
+    overground_weaver: '#823A62',
+    overground_windrush: '#ED1B00',
     dlr: '#00AFAD',
     london_trams: '#5FB526',
   };
@@ -75,6 +84,12 @@ test('TfL channel colours match the published Colour Standard values', () => {
     assert.equal(color.verificationStatus, 'verified');
     assert.equal(color.sourceUrl, 'https://content.tfl.gov.uk/tfl-colour-standard.pdf');
   }
+  assert.equal(getChatChannel('london_underground').displayName, 'London Underground');
+  assert.equal(getChatChannel('underground_waterloo_city').themeColour, '#76D0BD');
+  assert.equal(getChatChannel('london_overground').themeColour, '#FA7B05');
+  assert.equal(getChatChannel('overground_liberty').themeColour, '#5D6061');
+  assert.deepEqual(searchChatChannels('tube').map(channel => channel.id), ['london_underground']);
+  assert.deepEqual(searchChatChannels('windrush line').map(channel => channel.id), ['overground_windrush']);
 });
 
 test('Hammersmith & City uses the approved TfL color with black text', () => {
@@ -118,7 +133,9 @@ test('National Rail candidates are mapped by stable ID and remain approval-gated
     const color = getChatChannelColor(channel.id);
     assert.equal(color.brandHex, expectedCandidates[channel.id]);
     assert.equal(color.verificationStatus, 'approval-required');
-    assert.match(color.verificationNote, /not verified against current operator digital assets/);
+    assert.equal(color.sourceDate, '2026-11-29');
+    assert.equal(color.verificationDate, '2026-12-01');
+    assert.match(color.verificationNote, /inventory only, not this HEX/);
   }
 });
 

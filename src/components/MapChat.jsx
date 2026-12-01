@@ -2648,7 +2648,6 @@ export default function MapChat({ launcherTarget = null }) {
             aria-haspopup="dialog"
             aria-expanded={channelMenuOpen}
             onClick={() => {
-              setProfileEditorOpen(false);
               setAppearanceMenuOpen(false);
               setChannelMenuOpen((isOpen) => {
                 if (isOpen) return false;

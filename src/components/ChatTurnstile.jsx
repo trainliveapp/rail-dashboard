@@ -42,7 +42,7 @@ function loadTurnstile() {
   return turnstileScriptPromise;
 }
 
-export default function ChatTurnstile({ siteKey, onToken }) {
+export default function ChatTurnstile({ siteKey, onToken, errorClassName = "text-amber-200" }) {
   const containerRef = useRef(null);
   const [error, setError] = useState("");
 
@@ -81,7 +81,7 @@ export default function ChatTurnstile({ siteKey, onToken }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <div ref={containerRef} />
-      {error && <p role="alert" className="text-center text-xs text-amber-200">{error}</p>}
+      {error && <p role="alert" className={`text-center text-xs ${errorClassName}`}>{error}</p>}
     </div>
   );
 }

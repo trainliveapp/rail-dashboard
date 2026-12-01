@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient'
 import { getReportInteraction, rememberReportInteraction } from './reportInteractions'
-import { getReportToken, readReportSubmission, saveReportSubmission } from './reportCooldown'
+import { ensureSupabaseSession } from './chatIdentity'
+import { readReportSubmission, saveReportSubmission } from './reportCooldown'
 
 export const UPDATE_VISIBILITY_WINDOW_MS = 24 * 60 * 60 * 1000
 
@@ -114,21 +115,22 @@ export function subscribeToStationUpdates(stationNames, onInsert, onReconnect) {
 let reportMutationPending = false
 let reportMutationRevision = 0
 
-function saveSubmissionState(data) {
+function saveSubmissionState(data, reporterId) {
   const state = data ? {
     report: data.report ? mapRow(data.report) : null,
     nextAllowedAt: new Date(data.next_allowed_at).getTime(),
     undone: data.undone,
   } : null
-  const previous = readReportSubmission()
-  saveReportSubmission(state ? [state, ...previous.filter((entry) => entry.report?.stationName !== state.report?.stationName || entry.report?.locationText !== state.report?.locationText || entry.report?.category !== state.report?.category)] : previous)
+  const previous = readReportSubmission(reporterId)
+  saveReportSubmission(state ? [state, ...previous.filter((entry) => entry.report?.stationName !== state.report?.stationName || entry.report?.locationText !== state.report?.locationText || entry.report?.category !== state.report?.category)] : previous, reporterId)
   return state
 }
 
-export async function refreshReportSubmission() {
-  if (!isSupabaseConfigured) return
+export async function refreshReportSubmission(captchaToken = '') {
+  if (!isSupabaseConfigured) throw new Error('Station reporting is currently unavailable.')
   const revision = reportMutationRevision
-  const { data, error } = await supabase.rpc('get_station_report_submission', { p_guest_token: getReportToken() })
+  const { user } = await ensureSupabaseSession(supabase, captchaToken)
+  const { data, error } = await supabase.rpc('get_station_report_submission', { p_guest_token: null })
   if (error) throw error
   // A refresh started before a tap must not overwrite that tap's state.
   if (!reportMutationPending && revision === reportMutationRevision) {
@@ -137,27 +139,27 @@ export async function refreshReportSubmission() {
       nextAllowedAt: new Date(entry.next_allowed_at).getTime(),
       undone: entry.undone,
     }))
-    saveReportSubmission(states)
-    return states
+    saveReportSubmission(states, user.id)
+    return { reporterId: user.id, states }
   }
+  return null
 }
 
-export async function postReport(payload) {
+export async function postReport(payload, captchaToken = '') {
   if (!isSupabaseConfigured) throw new Error('Station reporting is currently unavailable.')
   if (reportMutationPending) throw new Error('Your report is being saved. Please wait.')
   reportMutationPending = true
   reportMutationRevision += 1
-  try { return await submitReport(payload) }
+  try { return await submitReport(payload, captchaToken) }
   finally { reportMutationPending = false }
 }
 
-async function submitReport({ stationName, locationText, category, label, tone, message, whereOn, scope = 'station_wide', affectedLineIds = [] }) {
-  const { data: sessionData } = await supabase.auth.getSession()
-  const user = sessionData.session?.user
+async function submitReport({ stationName, locationText, category, label, tone, message, whereOn, scope = 'station_wide', affectedLineIds = [] }, captchaToken) {
+  const { user } = await ensureSupabaseSession(supabase, captchaToken)
   if (!stationName && !locationText) throw new Error('Add a location for this report.')
 
   const { data, error } = await supabase.rpc('submit_station_report', {
-    p_guest_token: getReportToken(),
+    p_guest_token: null,
     p_report: { station_name: stationName, category, label, tone, message, where_on: whereOn, location_text: locationText || null, scope, affected_line_ids: affectedLineIds },
   })
 
@@ -167,21 +169,22 @@ async function submitReport({ stationName, locationText, category, label, tone, 
     }
     throw error
   }
-  const { report } = saveSubmissionState(data)
+  const { report } = saveSubmissionState(data, user.id)
   rememberReportInteraction(report.id, 'submitted', user?.id)
   window.dispatchEvent(new CustomEvent('station-report-saved', { detail: report }))
   return report
 }
 
-export async function undoReport(reportId) {
+export async function undoReport(reportId, captchaToken = '') {
   if (!reportId) throw new Error('Choose a reported issue to deselect.')
   if (reportMutationPending) throw new Error('Please wait for your report to finish saving.')
   reportMutationPending = true
   reportMutationRevision += 1
   try {
-    const { data, error } = await supabase.rpc('undo_station_report', { p_guest_token: getReportToken(), p_report_id: reportId })
+    const { user } = await ensureSupabaseSession(supabase, captchaToken)
+    const { data, error } = await supabase.rpc('undo_station_report', { p_guest_token: null, p_report_id: reportId })
     if (error) throw error
-    const { report } = saveSubmissionState(data)
+    const { report } = saveSubmissionState(data, user.id)
     window.dispatchEvent(new CustomEvent('station-report-saved', { detail: report }))
     return report
   } finally { reportMutationPending = false }

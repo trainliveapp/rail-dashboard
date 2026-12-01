@@ -1,30 +1,29 @@
-export const REPORT_COOLDOWN_MS = 30 * 60 * 1000
+export const REPORT_COOLDOWN_MS = 5 * 60 * 1000
 const storageKey = 'rail-dashboard-report-submission'
-let cached = null
-let token
+const cached = new Map()
 
-export function getReportToken() {
-  if (token) return token
+export function reportSubmissionStorageKey(reporterId) {
+  return `${storageKey}:${reporterId}`
+}
+
+export function readReportSubmission(reporterId) {
+  if (!reporterId) return []
   try {
-    token = window.localStorage.getItem(`${storageKey}-token`)
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token || '')) {
-      token = crypto.randomUUID()
-      window.localStorage.setItem(`${storageKey}-token`, token)
-    }
-  } catch { token ||= crypto.randomUUID() }
-  return token
-}
-
-export function readReportSubmission() {
-  try { cached = JSON.parse(window.localStorage.getItem(storageKey) || 'null') }
-  catch { /* Keep the in-memory state when storage is blocked. */ }
+    const stored = JSON.parse(window.localStorage.getItem(reportSubmissionStorageKey(reporterId)) || 'null')
+    cached.set(reporterId, stored)
+  } catch { /* Keep the in-memory state when storage is blocked. */ }
+  const state = cached.get(reporterId)
   // Accept the single-report cache from older app versions.
-  return Array.isArray(cached) ? cached : cached ? [cached] : []
+  return Array.isArray(state) ? state : state ? [state] : []
 }
 
-export function saveReportSubmission(state) {
-  cached = Array.isArray(state) ? state : state ? [state] : []
-  try { window.localStorage.setItem(storageKey, JSON.stringify(cached)) } catch { /* Use memory. */ }
+export function saveReportSubmission(state, reporterId) {
+  if (!reporterId) throw new Error('A reporter identity is required to cache report cooldowns.')
+  const normalized = Array.isArray(state) ? state : state ? [state] : []
+  cached.set(reporterId, normalized)
+  try {
+    window.localStorage.setItem(reportSubmissionStorageKey(reporterId), JSON.stringify(normalized))
+  } catch { /* Use memory; the server remains authoritative. */ }
   window.dispatchEvent(new Event('report-submission-changed'))
 }
 
