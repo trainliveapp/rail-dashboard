@@ -327,7 +327,7 @@ export default function TopPromoBar() {
             )}
           </div>
         ) : (
-          <span className="live-ticker-empty">{feedError ? 'Live updates temporarily unavailable' : preference.mode === 'all' ? 'Live travel updates from the community' : 'No reports'}</span>
+          <span className="live-ticker-empty">{feedError ? 'Live updates temporarily unavailable' : preference.mode === 'all' ? 'Live travel updates from the community' : 'No Reports'}</span>
         )}
       </div>
       <button type="button" aria-label="Personalise LIVE updates" aria-haspopup="dialog" aria-expanded={preferencesOpen} onClick={() => setPreferencesOpen(true)} className="relative -my-2.5 mr-1 flex h-11 w-11 shrink-0 items-center justify-center text-black focus-visible:outline-2 focus-visible:outline-offset-[-3px]">
