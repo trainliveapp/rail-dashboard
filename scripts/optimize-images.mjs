@@ -6,11 +6,11 @@ import path from 'node:path'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = path.join(root, 'src/assets/optimized')
 const assets = {
-  ad1: ['Colorful Station Community Updates.png', [480, 960, 1440]],
-  ad2: ['Colorful Train Station Departures Scene.png', [480, 960, 1440]],
-  ad3: ['Checking My Child’s Journey.png', [480, 960, 1440]],
+  ad1: ['Vibrant Transit Community Hub.webp', [480, 960, 1440]],
+  ad2: ['Checking In on StationLive.webp', [480, 960, 1440]],
+  ad3: ['Transit Safety Report on the Birmingham Train.webp', [480, 960, 1440]],
   ad4: ['Euston Station Departures Cancelled Alert.webp', [480, 960, 1156]],
-  ad5: ['Cartoon Bus Alert_ Suspicious Behaviour.webp', [480, 960, 1440]],
+  ad5: ['Vibrant Metro Station Departures.webp', [480, 960, 1440]],
   featurePlatform: ['Cinematic Commuter Train Platform-1.png', [640, 1280]],
   featurePortrait: ['Friendly Cybernetic Portrait with Smartphone-2.png', [360, 720]],
   featurePhone: ['Kelly’s Personalized Travel Dashboard.png', [360, 720]],

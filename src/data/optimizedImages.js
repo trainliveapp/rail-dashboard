@@ -48,11 +48,11 @@ import chatGreatWestern800 from '../assets/optimized/chatGreatWestern-800.webp'
 import chatElizabeth800 from '../assets/optimized/chatElizabeth-800.webp'
 
 export const images = {
-  ad1: { src: ad11440, srcSet: [ad1480 + ' 480w', ad1960 + ' 960w', ad11440 + ' 1440w'].join(', '), width: 1440, height: 960 },
-  ad2: { src: ad21440, srcSet: [ad2480 + ' 480w', ad2960 + ' 960w', ad21440 + ' 1440w'].join(', '), width: 1440, height: 960 },
-  ad3: { src: ad31440, srcSet: [ad3480 + ' 480w', ad3960 + ' 960w', ad31440 + ' 1440w'].join(', '), width: 1440, height: 960 },
+  ad1: { src: ad11440, srcSet: [ad1480 + ' 480w', ad1960 + ' 960w', ad11440 + ' 1156w'].join(', '), width: 1156, height: 1361 },
+  ad2: { src: ad21440, srcSet: [ad2480 + ' 480w', ad2960 + ' 960w', ad21440 + ' 1156w'].join(', '), width: 1156, height: 1361 },
+  ad3: { src: ad31440, srcSet: [ad3480 + ' 480w', ad3960 + ' 960w', ad31440 + ' 1156w'].join(', '), width: 1156, height: 1361 },
   ad4: { src: ad41156, srcSet: [ad4480 + ' 480w', ad4960 + ' 960w', ad41156 + ' 1156w'].join(', '), width: 1156, height: 1361 },
-  ad5: { src: ad51440, srcSet: [ad5480 + ' 480w', ad5960 + ' 960w', ad51440 + ' 1440w'].join(', '), width: 1440, height: 958 },
+  ad5: { src: ad51440, srcSet: [ad5480 + ' 480w', ad5960 + ' 960w', ad51440 + ' 1156w'].join(', '), width: 1156, height: 1361 },
   featurePlatform: { src: featurePlatform1280, srcSet: [featurePlatform640 + ' 640w', featurePlatform1280 + ' 1280w'].join(', '), width: 1280, height: 853 },
   featurePortrait: { src: featurePortrait720, srcSet: [featurePortrait360 + ' 360w', featurePortrait720 + ' 720w'].join(', '), width: 720, height: 1080 },
   featurePhone: { src: featurePhone720, srcSet: [featurePhone360 + ' 360w', featurePhone720 + ' 720w'].join(', '), width: 720, height: 1080 },
