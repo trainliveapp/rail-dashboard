@@ -184,7 +184,7 @@ test('single-line colours are darkened for yellow; invalid and multi-line associ
   assert.notEqual(multiLine.lineIds.length, 1)
 })
 
-test('station preferences and ticker controls preserve the required accessible motion options', async () => {
+test('station preferences remain accessible while the top bar keeps only its filter control', async () => {
   const [component, ticker, css] = await Promise.all([
     readFile(new URL('../src/components/LiveTickerPreferences.jsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/TopPromoBar.jsx', import.meta.url), 'utf8'),
@@ -195,12 +195,12 @@ test('station preferences and ticker controls preserve the required accessible m
   assert.match(component, /Search for a station…/)
   assert.match(component, /Apply \(\{selectedIds\.length\}\/3\)/)
   assert.doesNotMatch(component, /Railway lines|location-pin|train icon/i)
-  assert.match(ticker, /aria-label=\{paused \? 'Resume LIVE ticker' : 'Pause LIVE ticker'\}/)
-  assert.match(ticker, /aria-label="Read full live reports"/)
+  assert.match(ticker, /aria-label="Personalise LIVE updates"/)
+  assert.doesNotMatch(ticker, /Pause LIVE ticker|Read full live reports|LiveTickerReports/)
   assert.match(ticker, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/)
   assert.match(ticker, /reducedMotion \|\| !trackElement/)
   assert.match(ticker, /aria-hidden="true"/)
-  assert.match(css, /\.live-ticker-control \{[^}]*width: 44px; height: 44px/)
+  assert.doesNotMatch(css, /\.live-ticker-control/)
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*?\.live-ticker-viewport \{ overflow-x: auto; \}/)
   assert.match(css, /\.live-preferences-results \{[^}]*overflow-y: auto/)
   assert.match(css, /--color-brand-live-blue: #0864C7/)

@@ -1255,9 +1255,6 @@ button:disabled,
 .live-ticker-item-icon { display: inline-flex; width: 1.25rem; height: 1.25rem; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 9999px; background: rgb(23 35 63 / 10%); }
 .live-ticker-sequence[aria-hidden="true"] { pointer-events: none; user-select: none; }
 .live-ticker-empty { display: block; white-space: normal; font-weight: 600; }
-.live-ticker-control { display: inline-flex; width: 44px; height: 44px; flex: 0 0 auto; align-items: center; justify-content: center; margin-block: -10px; color: #17233f; }
-.live-ticker-control:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.live-ticker-control:disabled { cursor: not-allowed; opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) {
   .live-ticker-viewport { overflow-x: auto; }
   .live-ticker-track { will-change: auto; }

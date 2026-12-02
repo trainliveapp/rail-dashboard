@@ -1,9 +1,8 @@
-import { AlertTriangle, List, Megaphone, Pause, Play, Users, Wrench } from 'lucide-react'
+import { AlertTriangle, Megaphone, Users, Wrench } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { stations as bundledStations } from '../data/mockData'
 import LiveTickerPreferences from './LiveTickerPreferences'
-import LiveTickerReports from './LiveTickerReports'
 import { ALL_UPDATES, matchesPreference, enrichUpdates, safeLineColor, resolveOperatorLines, readPreferences, savePreferences, validatePreferences, sortLiveUpdatesNewestFirst, tickerCopiesToFillViewport, tickerDurationMs } from '../lib/liveTicker'
 
 async function readAll(table, columns, order = 'id') {
@@ -42,8 +41,6 @@ export default function TopPromoBar() {
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [metadataReady, setMetadataReady] = useState(false)
   const [feedError, setFeedError] = useState(false)
-  const [reportsOpen, setReportsOpen] = useState(false)
-  const [paused, setPaused] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [copies, setCopies] = useState(1)
   const [measureVersion, setMeasureVersion] = useState(0)
@@ -276,20 +273,13 @@ export default function TopPromoBar() {
       { duration, iterations: Infinity, easing: 'linear' },
     )
     animation.currentTime = progress * duration
-    if (paused) animation.pause()
     animationRef.current = animation
-  }, [tickerSignature, copies, reducedMotion, measureVersion, track.length, paused])
+  }, [tickerSignature, copies, reducedMotion, measureVersion, track.length])
 
   useEffect(() => () => {
     animationRef.current?.cancel()
     animationRef.current = null
   }, [])
-
-  function toggleTickerPause() {
-    if (paused) animationRef.current?.play()
-    else animationRef.current?.pause()
-    setPaused(current => !current)
-  }
 
   function renderReport(item, index) {
     const Icon = feedIcons[item.icon] || AlertTriangle
@@ -340,12 +330,6 @@ export default function TopPromoBar() {
           <span className="live-ticker-empty">{feedError ? 'Live updates temporarily unavailable' : preference.mode === 'all' ? 'Live travel updates from the community' : 'No reports for your selected stations right now'}</span>
         )}
       </div>
-      <button type="button" className="live-ticker-control" onClick={toggleTickerPause} disabled={!track.length || reducedMotion} aria-label={paused ? 'Resume LIVE ticker' : 'Pause LIVE ticker'} aria-pressed={paused} title={reducedMotion ? 'Scrolling disabled by reduced-motion preference' : undefined}>
-        {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
-      </button>
-      <button type="button" className="live-ticker-control" onClick={() => setReportsOpen(true)} disabled={!track.length} aria-label="Read full live reports" title="Read full live reports">
-        <List size={20} aria-hidden="true" />
-      </button>
       <button type="button" aria-label="Personalise LIVE updates" aria-haspopup="dialog" aria-expanded={preferencesOpen} onClick={() => setPreferencesOpen(true)} className="relative -my-2.5 mr-1 flex h-11 w-11 shrink-0 items-center justify-center text-black focus-visible:outline-2 focus-visible:outline-offset-[-3px]">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 7h5m6 0h7M3 17h11m6 0h1" /><circle cx="11" cy="7" r="3" /><circle cx="17" cy="17" r="3" /></svg>
       </button>
@@ -355,7 +339,6 @@ export default function TopPromoBar() {
         setPreference(validated)
         setPreferencesOpen(false)
       }} metadataReady={metadataReady} />}
-      {reportsOpen && <LiveTickerReports items={track} onClose={() => setReportsOpen(false)} />}
       {!metadataReady && <span className="sr-only">Personalisation metadata is loading or unavailable.</span>}
     </div>
   )
