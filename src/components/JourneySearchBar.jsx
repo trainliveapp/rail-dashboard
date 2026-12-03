@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import blueLogo from '../assets/logo.png'
 
 // This is the only piece that still sits on top of the map, it's what was
 // explicitly asked to stay put. Everything else (the actual form and
@@ -11,9 +11,7 @@ export default function JourneySearchBar({ fromStation, toStation, onExpand }) {
         onClick={onExpand}
         className="w-full bg-white rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-3 text-left"
       >
-        <span className="w-9 h-9 rounded-full bg-blue-50 flex items-center justify-center text-blue-700 shrink-0">
-          <Search size={16} />
-        </span>
+        <img src={blueLogo} alt="" aria-hidden="true" className="h-9 w-12 shrink-0 object-contain" />
         <span className="flex-1 min-w-0">
           <span className="block font-medium text-slate-800">
             {fromStation || toStation ? `${fromStation?.name || '...'} → ${toStation?.name || '...'}` : 'Where to?'}

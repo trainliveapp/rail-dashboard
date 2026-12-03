@@ -62,7 +62,7 @@ export default function AdSlot({ size = 'leaderboard', className = '' }) {
       </div>
 
       <div className="ad-slot-brand absolute left-2 top-2 z-10 w-[clamp(100px,14vw,150px)] max-w-full">
-        <BrandLogo className="block h-auto w-full" />
+        <BrandLogo white className="block h-auto w-full" />
       </div>
 
       <div className="absolute bottom-[-8px] left-1/2 z-10 flex -translate-x-1/2 items-center -space-x-2" role="tablist" aria-label="Advertisement slides">

@@ -25,7 +25,7 @@ export default function NavBar({ mapTheme = 'dark', onMapThemeChange = null }) {
     <div className="relative z-[1200] bg-blue-700 border-b border-blue-800 text-white">
       <div className="flex min-w-0 items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
-          <BrandLogo className="h-auto w-24 shrink-0 object-left min-[380px]:w-[120px]" />
+          <BrandLogo white className="h-auto w-24 shrink-0 object-left min-[380px]:w-[120px]" />
           <span className="translate-y-1 whitespace-nowrap text-xl font-semibold min-[380px]:text-2xl">StationLive</span>
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
