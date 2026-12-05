@@ -1229,9 +1229,7 @@ button:disabled,
 .live-preferences-progress i { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
 .live-preferences-progress i.active { background: var(--color-brand-live-blue); }
 .live-preferences-search-wrap { position: sticky; z-index: 1; top: 0; display: flex; flex: 0 0 auto; align-items: center; gap: 9px; min-height: 46px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 0 12px; background: white; color: #101b3a; }
-.live-preferences-search-wrap:focus-within { border-color: var(--color-brand-live-blue); box-shadow: 0 0 0 3px #0864c733; }
 .live-preferences-search { width: 100%; min-width: 0; height: 44px; border: 0; outline: 0; background: transparent; color: #101b3a; font: inherit; font-size: 16px; }
-.live-preferences-search:focus-visible,
 .live-preferences button:focus-visible,
 .live-preferences-option input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 .live-preferences-results { flex: 1 1 auto; min-height: 0; margin: 5px -4px 2px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
