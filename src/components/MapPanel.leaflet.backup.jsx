@@ -179,10 +179,6 @@ function StationRatingLayout({ layoutVersion }) {
       if (pageRoot) {
         fixedObstacles.push(...pageRoot.querySelectorAll('.community-check-notification, [data-community-check-notification]'))
       }
-      const featureHost = mapPanel.parentElement
-      if (featureHost) {
-        fixedObstacles.push(...featureHost.querySelectorAll('.desktop-station-actions > *, .station-actions > *'))
-      }
       const otherMarkerObstacles = [
         ...container.querySelectorAll('.leaflet-marker-icon:not(.station-marker-icon)'),
       ].map(screenRect)

@@ -1,9 +1,6 @@
-import { useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { ArrowRight, Bell, Bike, MapPinned, ShoppingBag, Sparkles, TrainFront, X } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, Bell, Bike, MapPinned, ShoppingBag, Sparkles, TrainFront } from 'lucide-react'
 import approvedArtwork from '../assets/flavio-approved-2962.jpg'
-import FlavioLauncher from './FlavioLauncher'
-import ModalDialog from './ModalDialog'
 import FlavioCountdown from './FlavioCountdown'
 import FlavioNotifyDialog from './FlavioNotifyDialog'
 import './FlavioComingSoon.css'
@@ -15,14 +12,10 @@ const FEATURES = [
   { icon: ShoppingBag, title: 'Discoveries', tone: 'purple' },
 ]
 
-export default function FlavioComingSoonSheet({ launcherTarget = null }) {
-  const [open, setOpen] = useState(false)
+export default function FlavioComingSoonSheet() {
   const [notifyOpen, setNotifyOpen] = useState(false)
-  const launcherRef = useRef(null)
-  return <>
-    {launcherTarget && createPortal(<FlavioLauncher buttonRef={launcherRef} onOpen={() => setOpen(true)} />, launcherTarget)}
-    {open && <ModalDialog className="flavio-coming-soon" aria-labelledby="flavio-title" onClose={() => setOpen(false)}>
-      <button type="button" className="dialog-close" aria-label="Close Flavio panel" onClick={() => setOpen(false)} autoFocus><X size={20} /></button>
+  return <section className="home-flavio" aria-label="Flavio">
+    <div className="flavio-promotion-card" aria-labelledby="flavio-title">
       <div className="flavio-approved-layout">
         <div className="flavio-approved-art">
           <svg role="img" aria-label="Flavio with grey curls, headphones, hoodie, phone and two robotic forearms" viewBox="20 12 490 568">
@@ -41,6 +34,6 @@ export default function FlavioComingSoonSheet({ launcherTarget = null }) {
       <FlavioCountdown />
       <button type="button" className="flavio-notify-cta" onClick={() => setNotifyOpen(true)}><Bell size={22} aria-hidden="true" /><span>Notify me when Flavio launches</span><ArrowRight size={20} aria-hidden="true" /></button>
       {notifyOpen && <FlavioNotifyDialog onClose={() => setNotifyOpen(false)} />}
-    </ModalDialog>}
-  </>
+    </div>
+  </section>
 }

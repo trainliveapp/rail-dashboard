@@ -1418,7 +1418,6 @@
 
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import {
   MessageCircle,
   X,
@@ -1512,8 +1511,8 @@ function formatMessageTime(value) {
 }
 
 
-export default function MapChat({ launcherTarget = null }) {
-  const [open, setOpen] = useState(false);
+export default function MapChat() {
+  const [open] = useState(true);
   const [appearance, setAppearance] = useState(() => {
     try { return readChatTheme(window.localStorage); } catch { return DEFAULT_CHAT_THEME; }
   });
@@ -1537,7 +1536,6 @@ export default function MapChat({ launcherTarget = null }) {
     try { saveChatFavourites(window.localStorage, next); } catch { /* Keep session favourites. */ }
   }
   const [channelListHeight, setChannelListHeight] = useState(0);
-  const [channelViewport, setChannelViewport] = useState(null);
   const [reportCount, setReportCount] = useState(0);
   const [reportBreakdown, setReportBreakdown] = useState([]);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
@@ -1611,27 +1609,6 @@ export default function MapChat({ launcherTarget = null }) {
     if (feedContentRef.current) observer.observe(feedContentRef.current);
     return () => observer.disconnect();
   }, [open]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const viewport = window.visualViewport;
-    const updateViewport = () => {
-      const panel = chatPanelRef.current;
-      if (!panel || !viewport) return;
-      panel.style.maxHeight = `${Math.max(0, viewport.height - 24)}px`;
-      panel.style.bottom = `${Math.max(12, window.innerHeight - viewport.offsetTop - viewport.height + 12)}px`;
-    };
-    updateViewport();
-    viewport?.addEventListener("resize", updateViewport);
-    viewport?.addEventListener("scroll", updateViewport);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      viewport?.removeEventListener("resize", updateViewport);
-      viewport?.removeEventListener("scroll", updateViewport);
-    };
-  }, [open, channelMenuOpen]);
 
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
@@ -1798,25 +1775,10 @@ export default function MapChat({ launcherTarget = null }) {
   }, [open, channelMenuOpen, channelView, channelQuery, searchingChannels]);
 
   useEffect(() => {
-    if (open && channelMenuOpen) channelSearchRef.current?.focus({ preventScroll: true });
-  }, [open, channelMenuOpen]);
-
-  useEffect(() => {
     if (!open || !channelMenuOpen) {
-      setChannelViewport(null);
       return undefined;
     }
     const resizeList = () => {
-      const viewport = window.visualViewport;
-      const viewportTop = viewport?.offsetTop || 0;
-      if (viewport) {
-        setChannelViewport({
-          maxHeight: Math.max(0, viewport.height - 24),
-          bottom: Math.max(12, window.innerHeight - viewportTop - viewport.height + 12),
-        });
-      }
-      // Layout offsets stay accurate during the panel's scale-in animation.
-      // Allow the dropdown to overlay the composer down to the panel edge.
       const panel = chatPanelRef.current;
       const offsetWithinPanel = (element) => {
         let top = 0;
@@ -1827,9 +1789,13 @@ export default function MapChat({ launcherTarget = null }) {
         return top;
       };
       if (panel && channelMenuRef.current) {
-        setChannelListHeight(Math.max(0,
-          panel.clientHeight - offsetWithinPanel(channelMenuRef.current) - 8
-        ));
+        const menu = channelMenuRef.current;
+        const viewport = window.visualViewport;
+        const visibleTop = viewport?.offsetTop || 0;
+        const visibleBottom = viewport ? visibleTop + viewport.height : window.innerHeight;
+        const visibleMenuHeight = visibleBottom - Math.max(menu.getBoundingClientRect().top, visibleTop) - 8;
+        const panelMenuHeight = panel.clientHeight - offsetWithinPanel(menu) - 8;
+        setChannelListHeight(Math.max(0, Math.min(visibleMenuHeight, panelMenuHeight)));
       }
     };
     resizeList();
@@ -1851,7 +1817,7 @@ export default function MapChat({ launcherTarget = null }) {
     if (!open || !channelMenuOpen) return undefined;
     const handleMenuDismiss = (event) => {
       if (event.key === "Escape") {
-        if (!channelId) setOpen(false);
+        if (!channelId) return;
         setChannelMenuOpen(false);
         channelTriggerRef.current?.focus();
         return;
@@ -2529,16 +2495,8 @@ export default function MapChat({ launcherTarget = null }) {
     <div
       ref={chatPanelRef}
       data-theme={effectiveTheme}
-      className="trainlive-chat-panel fixed z-[2147483000] flex flex-col overflow-hidden rounded-2xl border shadow-[0_20px_60px_rgba(15,23,42,0.28)]
-        left-3 right-3 bottom-3 h-[min(680px,calc(100dvh-24px))]
-        sm:left-5 sm:right-auto sm:bottom-5 sm:w-[400px] sm:h-[min(680px,calc(100dvh-40px))]"
-      style={{
-        isolation: "isolate",
-        ...(channelMenuOpen && channelViewport ? {
-          maxHeight: `${channelViewport.maxHeight}px`,
-          bottom: `${channelViewport.bottom}px`,
-        } : {}),
-      }}
+      className="trainlive-chat-panel relative z-10 mx-auto flex h-[min(680px,75dvh)] min-h-[480px] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border shadow-[0_12px_36px_rgba(15,23,42,0.16)]"
+      style={{ isolation: "isolate" }}
     >
         {effectiveTheme === "artwork" && (
           <ImageBackground
@@ -2553,7 +2511,7 @@ export default function MapChat({ launcherTarget = null }) {
       <div aria-hidden="true" className={`pointer-events-none absolute inset-0 z-0 ${effectiveTheme === "artwork" ? "bg-black/25" : "hidden"}`} />
       <div className="chat-panel-header relative z-[100] m-2 mb-0 flex h-[52px] shrink-0 items-center justify-between rounded-xl bg-yellow-400 px-4 text-brand-ink">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="text-xl font-black text-brand-ink">chatter</span>
+          <h2 className="m-0 text-[28px] font-black leading-none tracking-[-0.8px] text-brand-ink">chatter</h2>
           {channelId && realtimeStatus === "reconnecting" && (
             <span role="status" className="max-w-[72px] truncate text-[10px] text-brand-ink/70">
               Reconnecting…
@@ -2603,21 +2561,6 @@ export default function MapChat({ launcherTarget = null }) {
               </div>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              setChannelMenuOpen(false);
-              setChannelQuery("");
-              setChannelView("main");
-              setMentionQuery(null);
-              setAppearanceMenuOpen(false);
-            }}
-            aria-label="Close chatter"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-brand-ink/70 transition hover:bg-black/10 hover:text-brand-ink"
-          >
-            <X size={20} />
-          </button>
         </div>
       </div>
 
@@ -2667,7 +2610,7 @@ export default function MapChat({ launcherTarget = null }) {
               ref={channelMenuRef}
               role="dialog"
               aria-label="Chatter channels"
-              style={{ boxSizing: "border-box", maxHeight: `min(80dvh, 760px, ${channelListHeight}px)`, paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+              style={{ boxSizing: "border-box", maxHeight: `min(360px, 55dvh, ${channelListHeight}px)` }}
               className={`absolute left-0 right-0 ${channelId ? "top-[calc(100%+8px)]" : "top-0"} z-[60] flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#29292e] text-white shadow-2xl`}
             >
               <div className="sticky top-0 z-10 shrink-0 border-b border-white/10 bg-[#29292e] p-2">
@@ -2709,7 +2652,7 @@ export default function MapChat({ launcherTarget = null }) {
                   </button>
                 )}
               </div>
-              <div ref={mainChannelListRef} className="chat-channel-list min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-1"
+              <div ref={mainChannelListRef} className="chat-channel-list min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-auto py-1"
                 onKeyDown={(event) => {
                   const buttons = [...event.currentTarget.querySelectorAll("button")];
                   const index = buttons.indexOf(document.activeElement);
@@ -2810,7 +2753,7 @@ export default function MapChat({ launcherTarget = null }) {
         role="region"
         aria-label="Chat messages"
         tabIndex={channelId && !channelMenuOpen ? 0 : -1}
-        className="chat-messages relative z-10 h-full min-h-0 overflow-y-auto overscroll-contain px-3 pt-3 pb-16 [scrollbar-width:thin]"
+        className="chat-messages relative z-10 h-full min-h-0 overflow-y-auto overscroll-auto px-3 pt-3 pb-16 [scrollbar-width:thin]"
       >
         <div ref={feedContentRef}>
         {messages.map((message, index) => {
@@ -3142,35 +3085,8 @@ export default function MapChat({ launcherTarget = null }) {
           width: 0;
           height: 0;
         }
-        .chatter-launcher {
-          isolation: isolate;
-        }
-        .trainlive-chat-panel {
-          transform-origin: bottom left;
-          animation: trainlive-chat-pop 0.22s ease-out;
-        }
-        @keyframes trainlive-chat-pop {
-          from { opacity: 0; transform: translateY(16px) scale(0.96); }
-          to   { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .trainlive-chat-panel { animation: none; }
-        }
       `}</style>
-      {!open &&
-        createPortal(
-          <button
-            type="button"
-            onClick={() => { if (!channelId) setChannelMenuOpen(true); setOpen(true); }}
-            aria-label="Open chatter"
-            className="chatter-launcher"
-          >
-            <span>Chatter</span>
-          </button>,
-          launcherTarget || document.body
-        )}
-
-      {open && createPortal(panel, document.body)}
+      {panel}
     </>
   );
 }

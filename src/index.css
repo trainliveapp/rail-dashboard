@@ -245,11 +245,6 @@ body {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   textarea, select { font-size: max(1rem, 1em); }
 
-  .trainlive-chat-panel {
-    top: calc(var(--visible-top) + max(12px, env(safe-area-inset-top)));
-    bottom: auto;
-    height: min(680px, calc(var(--visible-height) - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))));
-  }
   .chat-composer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .chat-composer > div:first-child { align-items: flex-end; }
   .chat-compose-field {

@@ -1,14 +1,13 @@
-.flavio-coming-soon {
-  box-sizing: border-box; position: fixed; inset: auto 0 max(12px, env(safe-area-inset-bottom)); margin: auto;
-  width: min(760px, calc(100% - 24px)); max-height: min(90dvh, calc(var(--visible-height) - 24px));
-  overflow-y: auto; overscroll-behavior: contain; border: 1px solid #e2e8f0; border-radius: 28px;
-  padding: 32px 24px 24px; background: white; color: #101633; box-shadow: 0 12px 48px #0f172a33;
+.home-flavio { width: 100%; max-width: 896px; margin: 24px auto; padding: 0 16px; }
+.flavio-promotion-card {
+  box-sizing: border-box; width: 100%; margin: auto; border: 1px solid #e2e8f0;
+  border-radius: 28px; padding: 24px; background: white; color: #101633;
+  box-shadow: 0 12px 36px #0f172a1f;
 }
-.flavio-coming-soon::backdrop, .form-dialog::backdrop { background: #0f172a66; }
+.form-dialog::backdrop { background: #0f172a66; }
 .dialog-close { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: auto; border-radius: 50%; color: #475569; flex: none; }
 .dialog-close:hover { background: #f1f5f9; }
 .dialog-close:focus-visible { outline: 2px solid #0564c7; outline-offset: 2px; }
-.flavio-coming-soon > .dialog-close { position: sticky; top: 0; z-index: 1; margin: -26px -8px -18px auto; background: white; }
 .flavio-approved-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.7fr); align-items: center; gap: 12px; }
 .flavio-approved-art { min-width: 0; }
 .flavio-approved-art svg { display: block; width: 100%; height: auto; }
@@ -25,7 +24,7 @@
 .feature-tone-green { color: #16803c; }
 .feature-tone-purple { color: #7e22ce; }
 @media (max-width: 540px) {
-  .flavio-coming-soon { padding: 44px 16px 20px; }
+  .flavio-promotion-card { padding: 20px 16px; }
   .flavio-approved-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .flavio-approved-art { width: min(100%, 210px); margin: 0 auto; }
   .flavio-approved-copy { text-align: center; }
@@ -36,29 +35,10 @@
 }
 
 @media (max-width: 767px) {
-  .flavio-coming-soon {
-    inset: auto 0 0;
-    margin: 0;
-    width: 100%;
-    max-width: none;
-    max-height: min(92dvh, calc(var(--visible-height) - max(16px, env(safe-area-inset-top))));
-    border-radius: 24px 24px 0 0;
-    border-bottom: 0;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-  }
-  .flavio-coming-soon::before {
-    content: '';
-    position: absolute;
-    top: 10px;
-    left: calc(50% - 20px);
-    width: 40px;
-    height: 4px;
-    border-radius: 999px;
-    background: #cbd5e1;
-  }
+  .home-flavio { margin-block: 20px; }
 }
 
-.flavio-coming-soon h2, .flavio-coming-soon p, .flavio-coming-soon li, .flavio-soon-badge { text-transform: none; letter-spacing: normal; }
+.flavio-promotion-card h2, .flavio-promotion-card p, .flavio-promotion-card li, .flavio-soon-badge { text-transform: none; letter-spacing: normal; }
 
 .flavio-countdown { display: flex; align-items: center; gap: 16px; margin-top: 20px; padding: 16px; border-radius: 24px; background: #f3f6fc; }
 .flavio-countdown > strong { font-size: 18px; }

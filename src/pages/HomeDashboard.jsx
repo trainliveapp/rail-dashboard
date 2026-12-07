@@ -46,17 +46,6 @@ export default function HomeDashboard() {
   const [liveLocationEnabled, setLiveLocationEnabled] = useState(false)
   const [liveLocationError, setLiveLocationError] = useState('')
   const [liveLocationPending, setLiveLocationPending] = useState(false)
-  const [stationActionsNode, setStationActionsNode] = useState(null)
-  const [desktopActionsNode, setDesktopActionsNode] = useState(null)
-  const [isMobileLayout, setIsMobileLayout] = useState(() => window.matchMedia('(max-width: 767px)').matches)
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 767px)')
-    const updateLayout = () => setIsMobileLayout(mediaQuery.matches)
-    updateLayout()
-    mediaQuery.addEventListener('change', updateLayout)
-    return () => mediaQuery.removeEventListener('change', updateLayout)
-  }, [])
   const [locationAttempt, setLocationAttempt] = useState(0)
   const watchIdRef = useRef(null)
   const prevFixRef = useRef(null)
@@ -196,27 +185,21 @@ export default function HomeDashboard() {
             onExpand={() => planner.setExpanded(true)}
           />
         ))}
-        <div ref={setDesktopActionsNode} className="desktop-station-actions" aria-label="Station Live features" />
       </div>
 
-      <div ref={setStationActionsNode} className="station-actions" aria-label="Station Live features">
-        {(stationActionsNode || desktopActionsNode) && (
-          <MapChat launcherTarget={isMobileLayout ? stationActionsNode : desktopActionsNode} />
-        )}
-        {(stationActionsNode || desktopActionsNode) && (
-          <FlavioComingSoonSheet launcherTarget={isMobileLayout ? stationActionsNode : desktopActionsNode} />
-        )}
-      </div>
+      <section className="home-chatter mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8" aria-label="Chatter">
+        <MapChat />
+      </section>
 
-      <div className="px-4 sm:px-6 lg:px-8 py-6 space-y-6 max-w-6xl mx-auto w-full">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <AdSlot className="mx-auto w-full max-w-4xl" />
-        <SidebarBottom nearby={nearby} toggleNearby={toggleNearby} layers={layers} toggleLayer={toggleLayer} className="border border-slate-200 rounded-xl" />
-        <DepartureBoards />
       </div>
-
+      <FlavioComingSoonSheet />
       <FeatureCards />
 
       <div className="px-4 sm:px-6 lg:px-8 pt-2 pb-3 space-y-3 max-w-6xl mx-auto w-full">
+        <SidebarBottom nearby={nearby} toggleNearby={toggleNearby} layers={layers} toggleLayer={toggleLayer} className="border border-slate-200 rounded-xl" />
+        <DepartureBoards />
         <NextDeparturesPanel />
         <SustainabilityBanner />
         <Footer />
