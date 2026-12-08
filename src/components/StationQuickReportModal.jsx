@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import useReportDialog from '../lib/useReportDialog'
+import useBottomSheet from '../lib/useBottomSheet'
 import { Info, MapPin, Check, Loader2, X } from 'lucide-react'
 import ReportCategoryImage from './ReportCategoryImage'
 import { stationReportCategories } from '../data/mockData'
@@ -12,11 +13,18 @@ import useReportCooldown from '../lib/useReportCooldown'
 // ReportIssueModal, the station is already known from the map, so there's
 // no location search here, just pick what's happening and confirm.
 export default function StationQuickReportModal({ station, onClose, onReportSubmitted }) {
-  const panelRef = useReportDialog(onClose)
   const [selected, setSelected] = useState(null)
   const [counts, setCounts] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const panelRef = useReportDialog(onClose)
+  const { requestClose, handleProps } = useBottomSheet({
+    panelRef,
+    onClose,
+    busy: submitting,
+    dirty: Boolean(selected),
+    discardMessage: 'Discard your unsent issue report?',
+  })
   const cooldown = useReportCooldown()
   const canUndo = cooldown.canUndo(station.id, station.name, selected?.key)
 
@@ -59,8 +67,9 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
   }
 
   return createPortal(
-    <div onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} onWheel={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} className="report-overlay viewport-overlay fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-slate-900/40">
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="quick-report-title" className="report-panel bg-slate-50 rounded-3xl shadow-2xl p-4 sm:p-8">
+    <div onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} onWheel={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()} className="report-overlay report-quick-overlay viewport-overlay fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-slate-900/40">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="quick-report-title" className="report-panel report-quick-report-panel bg-slate-50 rounded-3xl shadow-2xl p-4 sm:p-8">
+        <button type="button" className="report-sheet-handle" aria-label="Close quick station report" {...handleProps}><span aria-hidden="true" /></button>
         <div className="flex items-start gap-3 mb-4 pr-10">
           <div className="w-10 h-10 rounded-xl bg-brand-secondary flex items-center justify-center shrink-0">
             <Info size={18} className="text-white" />
@@ -79,7 +88,7 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
           </div>
         </div>
 
-        <button type="button" onClick={onClose} aria-label="Close report" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-500"><X size={16} /></button>
+        <button type="button" onClick={requestClose} aria-label="Close report" className="quick-report-close absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-500"><X size={16} /></button>
 
         <div className="flex items-center gap-2 bg-slate-50 rounded-full px-4 py-2.5 mb-4 text-sm text-slate-600">
           <MapPin size={14} className="text-slate-400 shrink-0" />
@@ -119,7 +128,7 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             disabled={submitting}
             className="flex-1 border border-slate-200 text-slate-600 font-semibold py-3 rounded-full"
           >

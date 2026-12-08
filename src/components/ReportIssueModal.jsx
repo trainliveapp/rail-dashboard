@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import useReportDialog from '../lib/useReportDialog'
 import useBottomSheet from '../lib/useBottomSheet'
 import { createPortal } from 'react-dom'
-import { X, ArrowRight } from 'lucide-react'
+import { X } from 'lucide-react'
 import { reportCategories } from '../data/mockData'
 import { postReport, undoReport } from '../lib/stationUpdates'
 import useReportCooldown from '../lib/useReportCooldown'
@@ -31,6 +31,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
   const [category, setCategory] = useState('')
   const [stationQuery, setStationQuery] = useState(initialStation?.name || '')
   const [submitting, setSubmitting] = useState(false)
+  const [savingCategory, setSavingCategory] = useState('')
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const { requestClose, handleProps } = useBottomSheet({
@@ -44,20 +45,16 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
   const matchedStation = resolveReportStation(stationQuery)
   const canUndo = cooldown.canUndo(matchedStation?.canonicalId, matchedStation?.name, category)
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const handleReportIssue = async (cat) => {
     if (submitting) return
     if (!matchedStation) {
       setError('Please select a station from the search results.')
       return
     }
-    const cat = reportCategories.find((c) => c.key === category)
-    if (!cat) {
-      setError('Please select an issue to report.')
-      return
-    }
+    const undoing = cooldown.canUndo(matchedStation.canonicalId, matchedStation.name, cat.key)
     setError('')
     setSubmitting(true)
+    setSavingCategory(cat.key)
     try {
       const report = {
         stationId: matchedStation.canonicalId,
@@ -68,13 +65,17 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
         message: `${cat.label} reported at ${matchedStation.name}.`,
         whereOn: null,
       }
-      const savedReport = canUndo ? await undoReport(cooldown.reportId(matchedStation.canonicalId, matchedStation.name, category)) : await postReport(report)
+      const savedReport = undoing
+        ? await undoReport(cooldown.reportId(matchedStation.canonicalId, matchedStation.name, cat.key))
+        : await postReport(report)
       setSaved(true)
+      setCategory(undoing ? '' : cat.key)
       onReportSubmitted?.(savedReport)
     } catch (err) {
       setError(err.message || 'Could not submit that report, try again.')
     } finally {
       setSubmitting(false)
+      setSavingCategory('')
     }
   }
 
@@ -87,7 +88,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
       onTouchStart={(event) => event.stopPropagation()}
       onTouchMove={(event) => event.stopPropagation()}
     >
-      <form ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="report-title" onSubmit={handleSubmit} className="report-panel report-issue-panel bg-slate-50 rounded-3xl shadow-2xl p-4 sm:p-8">
+      <form ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="report-title" className="report-panel report-issue-panel bg-slate-50 rounded-3xl shadow-2xl p-4 sm:p-8">
         <button type="button" className="report-sheet-handle" aria-label="Close issue report" {...handleProps}><span aria-hidden="true" /></button>
         <div className="flex shrink-0 items-start justify-between gap-3 mb-4">
           <div>
@@ -101,6 +102,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
         <div className="min-w-0">
         <ReportStationSearch value={stationQuery} onChange={(value) => {
           setStationQuery(value)
+          setCategory('')
           setSaved(false)
           setError('')
         }} />
@@ -114,11 +116,7 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
                 type="button"
                 key={cat.key}
                 disabled={submitting}
-                onClick={() => {
-                  setCategory(active ? '' : cat.key)
-                  setSaved(false)
-                  setError('')
-                }}
+                onClick={() => handleReportIssue(cat)}
                 aria-pressed={active}
                 className={`report-option flex flex-col items-center justify-center text-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue ${active ? 'border-brand-blue bg-blue-50 text-brand-blue' : 'border-brand-line bg-white text-brand-slate hover:border-brand-blue hover:bg-blue-50'}`}
               >
@@ -126,7 +124,9 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
                   <ReportCategoryImage category={cat.key} className="report-category-image" />
                 </span>
                 <span className="report-category-label">{cat.label}</span>
-                <span className="report-category-status text-xs text-emerald-700" aria-hidden={!reported}>{reported ? 'Reported' : ''}</span>
+                <span className="report-category-status text-xs text-emerald-700" aria-hidden={!reported && savingCategory !== cat.key}>
+                  {savingCategory === cat.key ? 'Saving…' : reported ? 'Reported' : ''}
+                </span>
               </button>
             )
           })}
@@ -140,13 +140,6 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full bg-blue-700 hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:bg-slate-300 disabled:text-slate-500 transition-colors text-white font-medium py-3.5 rounded-full flex items-center justify-center gap-2"
-        >
-          {submitting ? 'Saving…' : canUndo ? 'Undo report' : 'Submit report'} {!submitting && <ArrowRight size={16} />}
-        </button>
         </div>
       </form>
     </div>,

@@ -961,15 +961,22 @@ button:disabled,
 .report-sheet-handle { display: none; }
 @media (max-width: 767px) {
   .report-issue-close { display: none; }
-  .report-overlay.report-issue-overlay { align-items: flex-end; padding: 0; }
+  .quick-report-close { display: none; }
+  .report-overlay.report-issue-overlay,
+  .report-overlay.report-quick-overlay { align-items: flex-end; padding: 0; }
+  .report-panel.report-quick-report-panel {
+    width: 100%; max-height: calc(var(--visible-height) - max(16px, env(safe-area-inset-top)));
+    border-radius: 22px 22px 0 0; padding-top: 44px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
   .report-panel.report-issue-panel {
     width: 100%; max-height: calc(var(--visible-height) - max(16px, env(safe-area-inset-top)));
     border-radius: 22px 22px 0 0; padding-top: 32px;
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); scrollbar-gutter: auto;
   }
   .report-sheet-handle {
-    position: absolute; top: 0; left: calc(50% - 44px); display: flex;
-    align-items: center; justify-content: center; width: 88px; height: 28px;
+    position: absolute; top: 0; left: calc(50% - 48px); display: flex;
+    align-items: center; justify-content: center; width: 96px; height: 44px;
     border: 0; background: transparent; cursor: grab; touch-action: none;
   }
   .report-sheet-handle span { width: 36px; height: 4px; background: #94a3b8; border-radius: 999px; }

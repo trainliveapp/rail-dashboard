@@ -45,7 +45,7 @@ export default function AdvertisingEnquiryDialog({ onClose }) {
     const distance = Math.max(0, event.clientY - gesture.y)
     gesture.moved ||= cancelled || Math.abs(event.clientY - gesture.y) > 5
     const velocity = distance / Math.max(1, performance.now() - gesture.time)
-    if (!cancelled && (distance >= 120 || (distance > 45 && velocity > 0.7))) requestSheetClose()
+    if (!cancelled && (distance >= 72 || (distance > 36 && velocity > 0.5))) requestSheetClose()
     else resetPosition()
   }
   const update = (key, value) => setValues(previous => ({ ...previous, [key]: value }))
@@ -65,17 +65,20 @@ export default function AdvertisingEnquiryDialog({ onClose }) {
         handleGesture.current = null
       }} onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0 || closing.current) return
+        event.preventDefault()
         handleGesture.current = { id: event.pointerId, y: event.clientY, time: performance.now(), moved: false, active: true }
         event.currentTarget.setPointerCapture(event.pointerId)
         sheetRef.current.style.transition = 'none'
+        sheetRef.current.style.translate = '0 0'
       }} onPointerMove={event => {
         const gesture = handleGesture.current
         if (!gesture?.active || gesture.id !== event.pointerId) return
+        event.preventDefault()
         gesture.moved ||= Math.abs(event.clientY - gesture.y) > 5
         sheetRef.current.style.translate = `0 ${Math.max(0, event.clientY - gesture.y)}px`
       }} onPointerUp={finishDrag} onPointerCancel={event => finishDrag(event, true)}
       onLostPointerCapture={event => finishDrag(event, true)}><span aria-hidden="true" /></button>
-      <div className="advertising-header-top"><BrandLogo className="advertising-navbar-logo" />
+      <div className="advertising-header-top"><BrandLogo white className="advertising-navbar-logo" />
       <button type="button" className="dialog-close" aria-label="Close advertising enquiry" onClick={requestSheetClose}><X size={20} /></button>
       </div>
     <div className="advertising-dialog-intro"><Megaphone aria-hidden="true" /><div>

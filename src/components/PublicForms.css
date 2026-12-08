@@ -58,7 +58,7 @@
   }
   .advertising-dialog-header { padding-top: 28px; }
   .advertising-dialog-header .dialog-close { display: none; }
-  .advertising-sheet-handle { position: absolute; top: 0; left: calc(50% - 44px); display: flex; align-items: center; justify-content: center; width: 88px; height: 28px; border: 0; background: transparent; cursor: grab; touch-action: none; }
+  .advertising-sheet-handle { position: absolute; top: 0; left: calc(50% - 48px); display: flex; align-items: center; justify-content: center; width: 96px; height: 44px; border: 0; background: transparent; cursor: grab; touch-action: none; }
   .advertising-sheet-handle span { width: 36px; height: 4px; background: #ffffff99; border-radius: 999px; }
   .advertising-sheet-handle:focus-visible { outline: 2px solid white; outline-offset: -3px; border-radius: 12px; }
   .advertising-dialog-body { padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); }

@@ -31,12 +31,13 @@ export default function useBottomSheet({ panelRef, onClose, dirty, busy, discard
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     const distance = Math.max(0, event.clientY - drag.y)
     const velocity = distance / Math.max(1, performance.now() - drag.time)
-    if (!cancel && (distance >= 120 || (distance > 45 && velocity > 0.7))) requestClose()
+    if (!cancel && (distance >= 72 || (distance > 36 && velocity > 0.5))) requestClose()
     else move(0)
   }
   return { requestClose, handleProps: {
     onPointerDown(event) {
       if (!mobile() || !event.isPrimary || event.button !== 0 || closing.current) return
+      event.preventDefault()
       gesture.current = { id: event.pointerId, y: event.clientY, time: performance.now(), active: true, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
       move(0, false)
