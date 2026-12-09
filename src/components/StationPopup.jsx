@@ -11,6 +11,7 @@ export default function StationPopup({ stationId, stationName, stationLines, mob
   const [closing, setClosing] = useState(false)
   const [dragging, setDragging] = useState(false)
   const reviewDraft = useRef({ dirty: false, busy: false })
+  const sheetRef = useRef(null)
   const closeRef = useRef(null)
   const updateDraft = useCallback((state) => { reviewDraft.current = state }, [])
   const dragStart = useRef(null)
@@ -29,7 +30,10 @@ export default function StationPopup({ stationId, stationName, stationLines, mob
 
   useEffect(() => {
     if (!mobile) return undefined
-    const frame = window.requestAnimationFrame(() => setEntered(true))
+    const frame = window.requestAnimationFrame(() => {
+      setEntered(true)
+      sheetRef.current?.focus({ preventScroll: true })
+    })
     const scrollY = window.scrollY
     const previousFocus = document.activeElement
     let watcher
@@ -41,6 +45,21 @@ export default function StationPopup({ stationId, stationName, stationLines, mob
     watch()
     const onKeyDown = (event) => {
       if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closeRef.current?.() }
+      if (event.key !== 'Tab' || !sheetRef.current) return
+      const controls = [...sheetRef.current.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]')]
+        .filter((element) => element.getClientRects().length > 0)
+      const first = controls[0]
+      const last = controls.at(-1)
+      if (!first) {
+        event.preventDefault()
+        sheetRef.current.focus()
+      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === sheetRef.current)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !sheetRef.current.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     const previousBodyStyles = {
@@ -109,6 +128,11 @@ export default function StationPopup({ stationId, stationName, stationLines, mob
   // Review controls replace the clicked button during the same event. Stop the
   // event here so Leaflet cannot mistake that detached target for a map click.
   const content = <div
+    ref={mobile ? sheetRef : undefined}
+    tabIndex={mobile ? -1 : undefined}
+    role={mobile ? 'dialog' : undefined}
+    aria-modal={mobile ? 'true' : undefined}
+    aria-label={mobile ? `${stationName} station details` : undefined}
     className={mobile ? `station-sheet${entered ? ' station-sheet--open' : ''}${expanded ? ' station-sheet--expanded' : ''}${closing ? ' station-sheet--closing' : ''}` : undefined}
     style={mobile ? { '--station-sheet-drag': `${dragOffset}px`, ...(dragging ? { transition: 'none' } : {}) } : undefined}
     onClick={(event) => event.stopPropagation()}
@@ -142,5 +166,15 @@ export default function StationPopup({ stationId, stationName, stationLines, mob
     />
   </div>
 
-  return mobile ? createPortal(content, document.body) : content
+  return mobile ? createPortal(
+    <div
+      className={`station-sheet-backdrop${entered ? ' station-sheet-backdrop--open' : ''}${closing ? ' station-sheet-backdrop--closing' : ''}`}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeSheet()
+      }}
+    >
+      {content}
+    </div>,
+    document.body
+  ) : content
 }

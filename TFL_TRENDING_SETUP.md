@@ -19,11 +19,12 @@ This creates `tfl_disruptions`. Rows remain stored for history, while the public
 From the project root, after installing and linking the Supabase CLI:
 
 ```powershell
-supabase secrets set TFL_APP_KEY=YOUR_NEW_TFL_PRIMARY_KEY
+supabase secrets set TFL_APP_KEY=YOUR_NEW_TFL_PRIMARY_KEY PUBLIC_FORM_ORIGINS="https://stationlive.co.uk,https://www.stationlive.co.uk,http://localhost:5173"
 supabase functions deploy sync-tfl-disruptions
 ```
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to the deployed function by Supabase. Never commit the service-role key.
+`PUBLIC_FORM_ORIGINS` must contain the exact website origins that call the function. Keep the localhost origin only if browser testing from Vite is needed.
 
 ## 4. Test one sync
 

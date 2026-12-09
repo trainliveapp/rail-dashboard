@@ -3,19 +3,40 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const MODES = 'tube,dlr,overground,elizabeth-line,national-rail'
 const GOOD_SERVICE = 'Good Service'
 
+function corsHeaders(origin: string) {
+  const allowedOrigins = (Deno.env.get('PUBLIC_FORM_ORIGINS') || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+
+  return {
+    ...(allowedOrigins.includes(origin) ? { 'Access-Control-Allow-Origin': origin } : {}),
+    'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Content-Type': 'application/json',
+    Vary: 'Origin',
+  }
+}
+
 function sourceKey(reason: string, description: string) {
   const value = `${reason.trim().toLowerCase()}|${description.trim().toLowerCase()}`
   return btoa(encodeURIComponent(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 }
 
-Deno.serve(async () => {
+Deno.serve(async (request) => {
+  const headers = corsHeaders(request.headers.get('Origin') || '')
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  if (request.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed.' }), { status: 405, headers })
+  }
+
   const observedAt = new Date().toISOString()
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const tflAppKey = Deno.env.get('TFL_APP_KEY')
 
   if (!supabaseUrl || !serviceRoleKey || !tflAppKey) {
-    return new Response(JSON.stringify({ error: 'Missing Supabase or TfL function secrets.' }), { status: 500 })
+    return new Response(JSON.stringify({ error: 'Missing Supabase or TfL function secrets.' }), { status: 500, headers })
   }
 
   const supabase = createClient(supabaseUrl, serviceRoleKey)
@@ -23,7 +44,7 @@ Deno.serve(async () => {
   const response = await fetch(endpoint, { headers: { 'Cache-Control': 'no-cache' } })
 
   if (!response.ok) {
-    return new Response(JSON.stringify({ error: `TfL returned HTTP ${response.status}.` }), { status: 502 })
+    return new Response(JSON.stringify({ error: `TfL returned HTTP ${response.status}.` }), { status: 502, headers })
   }
 
   const lines = await response.json()
@@ -67,7 +88,7 @@ Deno.serve(async () => {
 
   if (rows.length > 0) {
     const { error } = await supabase.from('tfl_disruptions').upsert(rows, { onConflict: 'source_key' })
-    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 })
+    if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500, headers })
   }
 
   const { error: resolveError } = await supabase
@@ -76,9 +97,9 @@ Deno.serve(async () => {
     .is('resolved_at', null)
     .lt('last_seen_at', observedAt)
 
-  if (resolveError) return new Response(JSON.stringify({ error: resolveError.message }), { status: 500 })
+  if (resolveError) return new Response(JSON.stringify({ error: resolveError.message }), { status: 500, headers })
 
   return new Response(JSON.stringify({ synced: rows.length, synced_at: observedAt }), {
-    headers: { 'Content-Type': 'application/json' },
+    headers,
   })
 })
