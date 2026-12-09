@@ -59,9 +59,9 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
       const report = {
         stationId: matchedStation.canonicalId,
         stationName: matchedStation.name,
-        category,
+        category: cat.key,
         label: cat.label.toUpperCase(),
-        tone: categoryTone[category] || 'blue',
+        tone: categoryTone[cat.key] || 'blue',
         message: `${cat.label} reported at ${matchedStation.name}.`,
         whereOn: null,
       }
