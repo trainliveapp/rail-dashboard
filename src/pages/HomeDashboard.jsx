@@ -1,12 +1,11 @@
 import { updateTravelHeading } from '../lib/travelHeading'
 import { locationErrorMessage, positionToLocation, isReliableMapLocation } from '../lib/mapLocation'
-import { useState, useRef, useEffect } from 'react'
+import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import TopPromoBar from '../components/TopPromoBar'
 import NavBar from '../components/NavBar'
 import JourneySearchBar from '../components/JourneySearchBar'
 import JourneyPlannerPanel from '../components/JourneyPlannerPanel'
 import SidebarBottom from '../components/SidebarBottom'
-import MapPanel from '../components/MapPanel.leaflet.backup'
 import MapChat from '../components/MapChat'
 import FlavioComingSoonSheet from '../components/FlavioComingSoonSheet'
 import FeatureCards from '../components/FeatureCards'
@@ -17,6 +16,8 @@ import Footer from '../components/Footer'
 import AdSlot from '../components/AdSlot'
 import { nearbyToggles, mapLayerToggles } from '../data/mockData'
 import { useJourneyPlanner } from '../lib/useJourneyPlanner'
+
+const MapPanel = lazy(() => import('../components/MapPanel.leaflet.backup'))
 
 export default function HomeDashboard() {
   const [nearby, setNearby] = useState(nearbyToggles)
@@ -155,25 +156,27 @@ export default function HomeDashboard() {
       <NavBar mapTheme={mapTheme} onMapThemeChange={selectMapTheme} />
 
       <div className="relative h-[65svh] sm:h-[75svh] lg:h-[calc(100dvh-130px)] min-h-[360px] sm:min-h-[420px] w-full">
-        <MapPanel
-          layers={layers}
-          nearby={nearby}
-          mapTheme={mapTheme}
-          onMapThemeChange={selectMapTheme}
-          activeLines={activeLines}
-          highlightLines={plannedJourney?.selectedOption?.lines || []}
-          route={mapRoute}
-          liveLocation={liveLocation}
-          liveLocationPending={liveLocationPending}
-          liveLocationError={liveLocationError}
-          onLocateLiveLocation={locateLiveLocation}
-          onGetDirections={(station) => {
-            planner.setToStation(station)
-            planner.setToQuery(station.name)
-            planner.setExpanded(true)
-          }}
-          className="h-full"
-        />
+        <Suspense fallback={<div className="h-full bg-slate-200" aria-label="Loading map" />}>
+          <MapPanel
+            layers={layers}
+            nearby={nearby}
+            mapTheme={mapTheme}
+            onMapThemeChange={selectMapTheme}
+            activeLines={activeLines}
+            highlightLines={plannedJourney?.selectedOption?.lines || []}
+            route={mapRoute}
+            liveLocation={liveLocation}
+            liveLocationPending={liveLocationPending}
+            liveLocationError={liveLocationError}
+            onLocateLiveLocation={locateLiveLocation}
+            onGetDirections={(station) => {
+              planner.setToStation(station)
+              planner.setToQuery(station.name)
+              planner.setExpanded(true)
+            }}
+            className="h-full"
+          />
+        </Suspense>
         {false && (planner.expanded ? (
           <div className="absolute top-4 left-3 right-3 z-[1100] max-h-[calc(100%-2rem)] overflow-y-auto lg:left-1/2 lg:right-auto lg:w-[min(640px,calc(100%-2rem))] lg:-translate-x-1/2">
             <JourneyPlannerPanel planner={planner} onClose={() => planner.setExpanded(false)} />

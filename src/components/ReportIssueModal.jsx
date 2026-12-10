@@ -30,6 +30,9 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
   const panelRef = useReportDialog(() => closeRef.current(), { watchBack: true })
   const [category, setCategory] = useState('')
   const [stationQuery, setStationQuery] = useState(initialStation?.name || '')
+  const [selectedStation, setSelectedStation] = useState(() => initialStation?.name && (initialStation.id || initialStation.canonicalId)
+    ? { ...initialStation, canonicalId: initialStation.canonicalId || initialStation.id }
+    : null)
   const [submitting, setSubmitting] = useState(false)
   const [savingCategory, setSavingCategory] = useState('')
   const [error, setError] = useState('')
@@ -42,7 +45,9 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
   closeRef.current = requestClose
   const cooldown = useReportCooldown()
 
-  const matchedStation = resolveReportStation(stationQuery)
+  const matchedStation = selectedStation?.name === stationQuery
+    ? selectedStation
+    : resolveReportStation(stationQuery)
   const canUndo = cooldown.canUndo(matchedStation?.canonicalId, matchedStation?.name, category)
 
   const handleReportIssue = async (cat) => {
@@ -102,10 +107,11 @@ export default function ReportIssueModal({ initialStation = null, onClose, onRep
         <div className="min-w-0">
         <ReportStationSearch value={stationQuery} onChange={(value) => {
           setStationQuery(value)
+          setSelectedStation(null)
           setCategory('')
           setSaved(false)
           setError('')
-        }} />
+        }} onSelect={setSelectedStation} selectedStationId={selectedStation?.canonicalId} />
 
         <div className="report-options mb-6">
           {reportCategories.map((cat) => {

@@ -1,18 +1,21 @@
 import { isReliableMapLocation } from '../lib/mapLocation'
-import { useRef, useEffect, useState, useMemo } from 'react'
+import { lazy, Suspense, useRef, useEffect, useState, useMemo, useCallback } from 'react'
 import { MapContainer, TileLayer, Pane, Polyline, Marker, Popup, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet-rotate'
 import navigationIconUrl from '../assets/station-live-navigation-clean.svg'
 import { LocateFixed, Flag, Plus, Minus, CheckCircle2 } from 'lucide-react'
 import { lines, housingPins, coffeePins, liveEventPin, stations } from '../data/mockData'
-import { tubeLineGeometry } from '../data/tubeLineGeometry'
 import { getStationScores, subscribeToStationScores } from '../lib/stationRatings'
+import { getStationsInBounds } from '../lib/stationCatalogue'
+import { isSupabaseConfigured } from '../lib/supabaseClient'
 import ReportIssueModal from './ReportIssueModal'
 import StationPopup from './StationPopup'
 import { animateHeadingUp } from '../lib/travelHeading'
 import { attachCooperativeMapGestures } from '../lib/cooperativeMapGestures'
 import { chooseRatingBadgePlacement } from '../lib/stationRatingMarkerLayout'
+
+const MapRailLines = lazy(() => import('./MapRailLines'))
 
 const CENTER = [51.5246, -0.1339]
 const MAP_THEMES = {
@@ -45,12 +48,6 @@ function boundsFromPoints(points, paddingDeg = 0.02) {
     maxLng: Math.max(...lngs) + paddingDeg,
   }
 }
-function segmentInBounds(segment, bounds) {
-  return segment.some(
-    ([lat, lng]) => lat >= bounds.minLat && lat <= bounds.maxLat && lng >= bounds.minLng && lng <= bounds.maxLng
-  )
-}
-
 // The supplied artwork points northeast; offset it to north before applying GPS heading.
 function liveArrowIcon() {
   return L.divIcon({
@@ -127,7 +124,9 @@ function stationIcon(score, size = 18) {
   return L.divIcon({
     html: `<div class="station-marker-layout" style="--station-marker-size:${size}px">
       <div class="station-marker-train">${ICONS.metro}</div>
-      ${rating ? `<span class="station-marker-rating" data-placement="right" aria-label="Station rating ${rating} out of 5">★ ${rating}</span>` : ''}
+      ${rating
+        ? `<span class="station-marker-rating" data-placement="right" aria-label="Station rating ${rating} out of 5">★ ${rating}</span>`
+        : '<span class="station-marker-rating station-marker-unrated" data-placement="right" aria-label="Not yet rated">Rate</span>'}
     </div>`,
     className: 'station-marker-icon',
     iconSize: [size, size],
@@ -369,6 +368,26 @@ function ZoomTracker({ onZoomChange }) {
   return null
 }
 
+function StationViewportTracker({ onViewportChange }) {
+  const map = useMap()
+  useEffect(() => {
+    const update = () => {
+      const bounds = map.getBounds()
+      onViewportChange({
+        zoom: map.getZoom(),
+        minLat: bounds.getSouth(),
+        maxLat: bounds.getNorth(),
+        minLng: bounds.getWest(),
+        maxLng: bounds.getEast(),
+      })
+    }
+    map.on('moveend zoomend', update)
+    update()
+    return () => map.off('moveend zoomend', update)
+  }, [map, onViewportChange])
+  return null
+}
+
 function CooperativeGestures({ onHint, onInteraction }) {
   const map = useMap()
   useEffect(() => attachCooperativeMapGestures(map, { onHint, onInteraction }), [map, onHint, onInteraction])
@@ -399,6 +418,10 @@ export default function MapPanel({
   className = 'h-[420px] lg:h-[520px]',
 }) {
   const mapRef = useRef(null)
+  const [mapStations, setMapStations] = useState(() => isSupabaseConfigured ? [] : stations)
+  const [mapViewport, setMapViewport] = useState(null)
+  const [mapStationError, setMapStationError] = useState('')
+  const [mapRatingError, setMapRatingError] = useState('')
   const [stationScores, setStationScores] = useState({})
   const [followMode, setFollowMode] = useState('off')
   const followRef = useRef('off')
@@ -445,15 +468,47 @@ export default function MapPanel({
   const [mobileStation, setMobileStation] = useState(null)
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
 
+  const handleViewportChange = useCallback((viewport) => setMapViewport(viewport), [])
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined
+    if (!mapViewport || mapViewport.zoom < STATION_VISIBLE_ZOOM) {
+      setMapStations([])
+      setMapStationError('')
+      return undefined
+    }
+    let active = true
+    const timer = window.setTimeout(() => {
+      setMapStationError('')
+      getStationsInBounds(mapViewport).then((visibleStations) => {
+        if (active) setMapStations(visibleStations)
+      }).catch((error) => {
+        console.error(error)
+        if (active) setMapStationError('Station markers could not be refreshed. Pan or zoom to try again.')
+      })
+    }, 100)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [mapViewport])
+
   useEffect(() => {
     let active = true
     let refreshTimer
     const refreshScores = () => {
       window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
-        getStationScores(stations.map((station) => station.id))
-          .then((scores) => { if (active) setStationScores(scores) })
-          .catch((error) => console.error('Could not refresh station map ratings:', error))
+        getStationScores(mapStations.map((station) => station.id))
+          .then((scores) => {
+            if (!active) return
+            setStationScores(scores)
+            setMapRatingError('')
+          })
+          .catch((error) => {
+            console.error('Could not refresh station map ratings:', error)
+            if (active) setMapRatingError('Station ratings could not be refreshed.')
+          })
       }, 100)
     }
     const unsubscribe = subscribeToStationScores(refreshScores)
@@ -463,7 +518,7 @@ export default function MapPanel({
       window.clearTimeout(refreshTimer)
       unsubscribe()
     }
-  }, [])
+  }, [mapStations])
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
     const update = () => setIsMobile(media.matches)
@@ -472,8 +527,8 @@ export default function MapPanel({
   }, [])
 
   const stationIcons = useMemo(
-    () => Object.fromEntries(stations.map((station) => [station.id, stationIcon(stationScores[station.id])])),
-    [stationScores]
+    () => Object.fromEntries(mapStations.map((station) => [station.id, stationIcon(stationScores[station.id])])),
+    [mapStations, stationScores]
   )
 
   useEffect(() => {
@@ -538,10 +593,6 @@ export default function MapPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedOptionId])
 
-  function segmentInAnyBounds(segment, boundsList) {
-    return boundsList.some((b) => segmentInBounds(segment, b))
-  }
-
   const suspendFollow = useMemo(() => () => {
     if (followRef.current !== 'following') return
     followRef.current = 'paused'
@@ -581,6 +632,7 @@ export default function MapPanel({
         <MapBridge mapRef={mapRef} />
         <StationRatingLayout layoutVersion={stationScores} />
         <ZoomTracker onZoomChange={setZoom} />
+        <StationViewportTracker onViewportChange={handleViewportChange} />
         <CooperativeGestures onHint={setGestureHint} onInteraction={suspendFollow} />
         
         <TileLayer
@@ -623,36 +675,14 @@ export default function MapPanel({
           <Marker position={[route.destinationStation.lat, route.destinationStation.lng]} icon={endpointIcon('end')} />
         )}
 
-{Object.entries(tubeLineGeometry)
-          .filter(([name]) => visibleLines.includes(name))
-          .map(([name, segments]) => {
-            const isJourneyLine = highlightLines.includes(name)
-            // Falls back to a neutral grey rather than leaving this
-            // undefined, an unmatched line name (a naming mismatch between
-            // what the journey API returns and this app's own lines list)
-            // would otherwise reach Leaflet as an uncoloured path, which
-            // renders as a stray black line on the map instead of nothing.
-            const color = lines.find((l) => l.name === name)?.color || '#64748b'
-            let segmentsToRender = segments
-            if (isJourneyLine) {
-              const boundsList = legBoundsByLine[name]
-              // No leg bounds resolved for this line (station name didn't
-              // match anything) is treated as "show nothing", not "show
-              // everything", better to under-highlight than repeat the bug.
-              segmentsToRender = boundsList ? segments.filter((seg) => segmentInAnyBounds(seg, boundsList)) : []
-            }
-            return segmentsToRender.map((positions, i) => (
-              <Polyline
-                key={`${name}-${i}`}
-                positions={positions}
-                pathOptions={{
-                  color,
-                  weight: isJourneyLine ? 7 : 4,
-                  opacity: 1,
-                }}
-              />
-            ))
-          })}
+        <Suspense fallback={null}>
+          <MapRailLines
+            visibleLines={visibleLines}
+            highlightLines={highlightLines}
+            legBoundsByLine={legBoundsByLine}
+            lines={lines}
+          />
+        </Suspense>
 
         {liveLocation && (
           <>
@@ -664,7 +694,7 @@ export default function MapPanel({
         )}
 
         {zoom >= STATION_VISIBLE_ZOOM &&
-          stations.map((s) => (
+          mapStations.map((s) => (
             <Marker key={s.id} position={[s.lat, s.lng]} icon={stationIcons[s.id]} eventHandlers={isMobile ? { click: () => setMobileStation(s) } : undefined}>
               <Tooltip
                 direction="top"
@@ -739,6 +769,11 @@ export default function MapPanel({
             <CheckCircle2 size={17} className="shrink-0 text-emerald-600" />
             <span role="status" className="min-w-0 break-words">{reportNotice.message}</span>
           </div>
+        </div>
+      )}
+      {(mapStationError || mapRatingError) && (
+        <div role="alert" className="absolute left-3 right-16 top-16 z-[1050] rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 shadow ring-1 ring-amber-200">
+          {[mapStationError, mapRatingError].filter(Boolean).join(' ')}
         </div>
       )}
 

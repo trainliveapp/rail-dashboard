@@ -3,7 +3,8 @@ import { Loader2 } from 'lucide-react'
 import ReportCategoryImage from './ReportCategoryImage'
 import { stationReportCategories, lines } from '../data/mockData'
 import { lineColorFor } from './lineColors'
-import { getStationUpdates, postReport, undoReport, subscribeToStationUpdates, UPDATE_VISIBILITY_WINDOW_MS } from '../lib/stationUpdates'
+import { postReport, undoReport } from '../lib/stationUpdates'
+import { getStationReportCategorySummary, subscribeToCanonicalReports } from '../lib/canonicalReports'
 import useReportCooldown from '../lib/useReportCooldown'
 import { getStationScore, subscribeToStationReviews } from '../lib/stationRatings'
 import StationReviewSummaryCard from './StationReviewSummaryCard'
@@ -30,7 +31,7 @@ const lineIdFor = (line) => {
 const lineOrder = new Map(lines.map((line, index) => [lineIdFor(line.name), index]))
 
 export default function StationReportSummary({ station, onRate, onViewReviews, reviewView, reviewContent, mobile = false }) {
-  const [reports, setReports] = useState([])
+  const [reportCounts, setReportCounts] = useState({})
   const [loading, setLoading] = useState(true)
   const [score, setScore] = useState(null)
   const [reportError, setReportError] = useState(false)
@@ -68,19 +69,26 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
     setSubmitError('')
     const stationId = station.id
     try {
-      const savedReport = undoing ? await undoReport(cooldown.reportId(station.id, station.name, category.key)) : await postReport({
-        stationId,
-        stationName: station.name,
-        category: category.key,
-        label: category.label.toUpperCase(),
-        tone: category.tone,
-        message: `${category.label} reported at ${station.name}.`,
-        whereOn: 'station',
-        scope: 'station_wide',
-        affectedLineIds: [],
-      })
+      if (undoing) {
+        await undoReport(cooldown.reportId(station.id, station.name, category.key))
+      } else {
+        await postReport({
+          stationId,
+          stationName: station.name,
+          category: category.key,
+          label: category.label.toUpperCase(),
+          tone: category.tone,
+          message: `${category.label} reported at ${station.name}.`,
+          whereOn: 'station',
+          scope: 'station_wide',
+          affectedLineIds: [],
+        })
+      }
       if (currentStationRef.current !== stationId) return
-      setReports((current) => [savedReport, ...current.filter((report) => report.id !== savedReport.id)])
+      setReportCounts((current) => ({
+        ...current,
+        [category.key]: Math.max(0, (current[category.key] || 0) + (undoing ? -1 : 1)),
+      }))
       setSubmitNotice(undoing ? 'Report deselected. You can select the correct issue now.' : `${category.label} reported. Tap the same issue again to deselect.`)
     } catch (error) {
       if (currentStationRef.current === stationId) setSubmitError(error.message || 'Could not save your report. Tap the issue to try again.')
@@ -95,13 +103,13 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
     let reportRequest = 0
     let scoreRequest = 0
     setLoading(true)
-    setReports([])
+    setReportCounts({})
     setScore(null)
     const refreshReports = async () => {
       const request = ++reportRequest
       try {
-        const rows = await getStationUpdates([station.name], { all: true })
-        if (!cancelled && request === reportRequest) { setReports(rows); setReportError(false) }
+        const counts = await getStationReportCategorySummary(station.id)
+        if (!cancelled && request === reportRequest) { setReportCounts(counts); setReportError(false) }
       } catch { if (!cancelled && request === reportRequest) setReportError(true) }
       finally { if (!cancelled && request === reportRequest) setLoading(false) }
     }
@@ -114,14 +122,12 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
     }
     refreshReports()
     refreshScore()
-    const unsubscribe = subscribeToStationUpdates([station.name], refreshReports)
+    const unsubscribe = subscribeToCanonicalReports(refreshReports)
     const unsubscribeReviews = subscribeToStationReviews(station.id, refreshScore)
     const timer = setInterval(() => { refreshReports(); refreshScore() }, 60000)
     return () => { cancelled = true; clearInterval(timer); unsubscribe(); unsubscribeReviews() }
-  }, [station.id, station.name, revision])
+  }, [station.id, revision])
 
-  const activeReports = reports.filter((r) => r.kind === 'report' && ['ACTIVE', 'CONFIRMED'].includes(r.status) && Date.now() - new Date(r.createdAt).getTime() < UPDATE_VISIBILITY_WINDOW_MS)
-  const counts = Object.fromEntries(stationReportCategories.map((cat) => [cat.key, activeReports.filter((r) => r.category === cat.key).length]))
   const stationLines = [...new Map((station.lines || []).map((entry) => {
     const source = typeof entry === 'string' ? lines.find((line) => line.name === entry) || { name: entry } : entry
     const id = lineIdFor(source)
@@ -155,7 +161,7 @@ export default function StationReportSummary({ station, onRate, onViewReviews, r
           <span className="report-image-slot" aria-hidden="true">
             <ReportCategoryImage category={cat.key} className="report-category-image" />
           </span>
-          <span className="flex min-h-9 items-center break-words leading-tight">{cat.label}</span>{saving ? <span role="status" className="flex items-center gap-1 text-xs"><Loader2 size={14} className="animate-spin" /> Saving…</span> : <strong className={`text-xs ${counts[cat.key] > 0 ? 'text-red-600' : 'text-slate-500'}`}>{loading || reportError ? '—' : counts[cat.key]}</strong>}
+          <span className="flex min-h-9 items-center break-words leading-tight">{cat.label}          </span>{saving ? <span role="status" className="flex items-center gap-1 text-xs"><Loader2 size={14} className="animate-spin" /> Saving…</span> : <strong className={`text-xs ${reportCounts[cat.key] > 0 ? 'text-red-600' : 'text-slate-500'}`}>{loading || reportError ? '—' : reportCounts[cat.key] || 0}</strong>}
         </button>})}
       </div>
       <div ref={reviewRef}>

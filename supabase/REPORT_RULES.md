@@ -12,3 +12,7 @@ only be created after that icon's 30-minute window ends.
 The second migration preserves existing selections. Report state is refreshed
 from Supabase and cached in the browser for reopening and reloads. Direct table
 writes cannot bypass the reporting functions.
+
+The report station search includes the National Rail station directory. Apply
+`20261209190000_seed_national_rail_reporting_stations.sql` so the canonical
+database roster supports those stations, with IDs matching the frontend.

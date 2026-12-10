@@ -1,14 +1,15 @@
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
-import HomeDashboard from './pages/HomeDashboard'
-import SignInPage from './pages/SignInPage'
-import SignupPage from './pages/SignupPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import CheckEmailPage from './pages/CheckEmailPage'
-import CreatePasswordPage from './pages/CreatePasswordPage'
-import AlertsPage from './pages/AlertsPage'
 import SplashScreen from './components/SplashScreen'
 import useVisibleViewport from './lib/useVisibleViewport'
+
+const HomeDashboard = lazy(() => import('./pages/HomeDashboard'))
+const SignInPage = lazy(() => import('./pages/SignInPage'))
+const SignupPage = lazy(() => import('./pages/SignupPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const CheckEmailPage = lazy(() => import('./pages/CheckEmailPage'))
+const CreatePasswordPage = lazy(() => import('./pages/CreatePasswordPage'))
+const AlertsPage = lazy(() => import('./pages/AlertsPage'))
 
 export default function App() {
   useVisibleViewport()
@@ -27,14 +28,16 @@ export default function App() {
   if (showSplash) return <SplashScreen fadingOut={fadingOut} />
 
   return (
-    <Routes>
-      <Route path="/" element={<HomeDashboard />} />
-      <Route path="/signin" element={<SignInPage />} />
-      <Route path="/signup" element={<SignupPage />} />
-      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/check-email" element={<CheckEmailPage />} />
-      <Route path="/reset-password" element={<CreatePasswordPage />} />
-      <Route path="/alerts" element={<AlertsPage />} />
-    </Routes>
+    <Suspense fallback={<SplashScreen fadingOut={false} />}>
+      <Routes>
+        <Route path="/" element={<HomeDashboard />} />
+        <Route path="/signin" element={<SignInPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/check-email" element={<CheckEmailPage />} />
+        <Route path="/reset-password" element={<CreatePasswordPage />} />
+        <Route path="/alerts" element={<AlertsPage />} />
+      </Routes>
+    </Suspense>
   )
 }

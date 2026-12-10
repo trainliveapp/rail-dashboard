@@ -21,29 +21,46 @@ for (const station of nationalRail.stations) {
 
 export const reportStations = [...byName.values()]
   .sort((a, b) => a.name.localeCompare(b.name, 'en-GB'))
-  .map((station) => ({
-    ...station,
-    canonicalId: station.canonicalId || canonicalStationId(station.name),
-    searchName: normalizeStationSearch(station.name),
-    searchCode: station.code.toLowerCase(),
-  }))
+  .map((station) => normalizeReportStation(station))
 
-export function findReportStations(query) {
+export function normalizeReportStation(station) {
+  const aliases = Array.isArray(station.aliases) ? station.aliases : []
+  return {
+    ...station,
+    canonicalId: station.canonicalId || station.id || canonicalStationId(station.name),
+    searchName: normalizeStationSearch(station.name),
+    searchCode: (station.code || '').toLowerCase(),
+    searchAliases: aliases.map(normalizeStationSearch).filter(Boolean),
+    searchLocality: normalizeStationSearch(station.locality || station.parent_locality || ''),
+    searchNetworks: (station.network_names || []).map(normalizeStationSearch),
+  }
+}
+
+export function findReportStations(query, source = reportStations) {
   const search = normalizeStationSearch(query)
-  if (!search) return reportStations
-  return reportStations.filter((station) =>
-    station.searchName.includes(search) || station.searchCode.includes(search)
+  if (!search) return source
+  return source.filter((station) =>
+    station.searchName.includes(search)
+    || station.searchCode.includes(search)
+    || station.searchAliases.some((alias) => alias.includes(search))
+    || station.searchLocality.includes(search)
+    || station.searchNetworks.some((network) => network.includes(search))
   ).sort((a, b) =>
     Number(b.searchCode === search) - Number(a.searchCode === search)
     || Number(b.searchName.startsWith(search)) - Number(a.searchName.startsWith(search))
     || a.name.localeCompare(b.name, 'en-GB')
+    || (a.locality || '').localeCompare(b.locality || '', 'en-GB')
+    || a.canonicalId.localeCompare(b.canonicalId)
   )
 }
 
-export function resolveReportStation(query) {
+export function resolveReportStation(query, source = reportStations) {
   const search = normalizeStationSearch(query)
   if (!search) return undefined
-  return reportStations.find((station) =>
-    station.searchName === search || station.searchCode === search
-  )
+  const codeMatches = source.filter((station) => station.searchCode === search)
+  if (codeMatches.length) return codeMatches.length === 1 ? codeMatches[0] : undefined
+  const nameMatches = source.filter((station) => station.searchName === search)
+  if (nameMatches.length) return nameMatches.length === 1 ? nameMatches[0] : undefined
+  const aliasMatches = source.filter((station) => station.searchAliases.includes(search))
+  return aliasMatches.length === 1 ? aliasMatches[0] : undefined
 }

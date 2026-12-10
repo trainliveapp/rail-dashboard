@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import nationalRail from '../src/data/nationalRailStations.json' with { type: 'json' }
 import { stations } from '../src/data/mockData.js'
-import { findReportStations, reportStations, resolveReportStation } from '../src/lib/reportStations.js'
+import { findReportStations, normalizeReportStation, reportStations, resolveReportStation } from '../src/lib/reportStations.js'
 
 test('the browse list contains every downloaded station and existing map station', () => {
   assert.ok(nationalRail.stations.length > 2600)
@@ -33,4 +33,30 @@ test('partial or unknown station names cannot be submitted', () => {
   assert.equal(resolveReportStation('London'), undefined)
   assert.equal(resolveReportStation('not a real station'), undefined)
   assert.deepEqual(findReportStations('not a real station'), [])
+})
+
+test('same-name records remain distinct and require an explicit choice', () => {
+  const choices = [
+    normalizeReportStation({
+      id: 'rail-bethnal-green',
+      name: 'Bethnal Green',
+      code: 'BHG',
+      locality: 'Bethnal Green',
+      network_names: ['National Rail'],
+      aliases: ['Bethnal Green Rail Station'],
+    }),
+    normalizeReportStation({
+      id: 'tube-bethnal-green',
+      name: 'Bethnal Green',
+      locality: 'Bethnal Green',
+      network_names: ['London Underground'],
+      aliases: ['Bethnal Green Underground Station'],
+    }),
+  ]
+
+  assert.equal(findReportStations('bethnal green', choices).length, 2)
+  assert.equal(findReportStations('underground', choices)[0].canonicalId, 'tube-bethnal-green')
+  assert.equal(resolveReportStation('Bethnal Green', choices), undefined)
+  assert.equal(resolveReportStation('BHG', choices).canonicalId, 'rail-bethnal-green')
+  assert.equal(resolveReportStation('Bethnal Green Underground Station', choices).canonicalId, 'tube-bethnal-green')
 })

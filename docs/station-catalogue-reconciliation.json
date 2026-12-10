@@ -1,0 +1,573 @@
+{
+  "naptan_active_station_points": {
+    "TMU": 1425,
+    "MET": 954,
+    "RLY": 2671
+  },
+  "naptan_active_rail_points_without_coordinates": 11,
+  "rail_points_unmatched_to_nationalrail": [
+    {
+      "atco": "9100SWNACFC",
+      "name": "Corfe Castle",
+      "stop_area": "910GSWNACFC"
+    },
+    {
+      "atco": "9100AIRP",
+      "name": "Newcastle Airport Metro Station",
+      "stop_area": "910GAIRP"
+    },
+    {
+      "atco": "9100BRNMONC",
+      "name": "Burnham-on-Crouch Rail Station",
+      "stop_area": "910GBRNMONC"
+    },
+    {
+      "atco": "9100BRWHINS",
+      "name": "Brockley Whins Rail Station",
+      "stop_area": "910GBRWHINS"
+    },
+    {
+      "atco": "9100BSAUWEA",
+      "name": "Bishop Auckland West Station",
+      "stop_area": "910GBSAUWEA"
+    },
+    {
+      "atco": "9100BSPSLYD",
+      "name": "Bishop's Lydeard Rail Station",
+      "stop_area": "910GBSPSLYD"
+    },
+    {
+      "atco": "9100EBOLDON",
+      "name": "East Boldon Rail Station",
+      "stop_area": "910GEBOLDON"
+    },
+    {
+      "atco": "9100ESKBANK",
+      "name": "Eskbank Rail Station",
+      "stop_area": "910GESKBANK"
+    },
+    {
+      "atco": "9100EUXT",
+      "name": "Euxton Balshaw Lane Rail Station",
+      "stop_area": "910GEUXT"
+    },
+    {
+      "atco": "9100FROSTLY",
+      "name": "Frosterley Rail Station",
+      "stop_area": "910GFROSTLY"
+    },
+    {
+      "atco": "9100GLGCLL",
+      "name": "Glasgow Central Low Level Rail Station",
+      "stop_area": "910GGLGC"
+    },
+    {
+      "atco": "9100HAWDNBG",
+      "name": "Hawarden Bridge Rail Station",
+      "stop_area": "910GHAWDNBG"
+    },
+    {
+      "atco": "9100KENOLYM",
+      "name": "Kensington (Olympia) Rail Station",
+      "stop_area": "910GKENOLYM"
+    },
+    {
+      "atco": "9100LLDYBIE",
+      "name": "Llandybie Rail Station",
+      "stop_area": "910GLLDYBIE"
+    },
+    {
+      "atco": "9100LRNCKRK",
+      "name": "Laurencekirk Rail Station",
+      "stop_area": "910GLRNCKRK"
+    },
+    {
+      "atco": "9100NTNB",
+      "name": "Norton Bridge Rail Station",
+      "stop_area": "910GNTNB"
+    },
+    {
+      "atco": "9100PRTHHBR",
+      "name": "Porthmadog Harbour Ffestiniog Railway Station",
+      "stop_area": "910GPRTHHBR"
+    },
+    {
+      "atco": "9100RTFDLL",
+      "name": "Retford Low Level Rail Station",
+      "stop_area": "910GRTFDLL"
+    },
+    {
+      "atco": "9100RUABON",
+      "name": "Ruabon Rail Station",
+      "stop_area": "910GRUABON"
+    },
+    {
+      "atco": "9100SAMPCRT",
+      "name": "Sampford Courtenay Rail Station",
+      "stop_area": "910GSAMPCRT"
+    },
+    {
+      "atco": "9100SEABURN",
+      "name": "Seaburn Rail Station",
+      "stop_area": "910GSEABURN"
+    },
+    {
+      "atco": "9100SESABUS",
+      "name": "Southease - Piddinghoe Road",
+      "stop_area": "910GSESABUS"
+    },
+    {
+      "atco": "9100SHPE",
+      "name": "Stanhope Rail Station",
+      "stop_area": "910GSHPE"
+    },
+    {
+      "atco": "9100SNDRMNK",
+      "name": "St Peters Rail Station",
+      "stop_area": "910GSNDRMNK"
+    },
+    {
+      "atco": "9100TANY",
+      "name": "Tan-y-Bwlch Ffestiniog Railway Station",
+      "stop_area": "910GTANY"
+    },
+    {
+      "atco": "9100WOLSHAM",
+      "name": "Wolsingham Rail Station",
+      "stop_area": "910GWOLSHAM"
+    },
+    {
+      "atco": "9100ZZTYALS",
+      "name": "Alston Rail Station",
+      "stop_area": "910GZZTYALS"
+    },
+    {
+      "atco": "9100ZZTYKKH",
+      "name": "Kirkhaugh Rail Station",
+      "stop_area": "910GZZTYKKH"
+    },
+    {
+      "atco": "9100ZZTYLIN",
+      "name": "Lintley Rail Station",
+      "stop_area": "910GZZTYLIN"
+    },
+    {
+      "atco": "9100ZZTYSGY",
+      "name": "Slaggyford Rail Station",
+      "stop_area": "910GZZTYSGY"
+    },
+    {
+      "atco": "9100BLGRY",
+      "name": "Balgray Rail Station",
+      "stop_area": "910GBLGRY"
+    }
+  ],
+  "urban_points_without_stop_area": 528,
+  "urban_points_unmatched_to_stop_area": [
+    {
+      "atco": "1800ZZMABUR1",
+      "name": "Bury Interchange (Manchester Metrolink)",
+      "locality_code": "E0028659"
+    },
+    {
+      "atco": "1800ZZMABUR2",
+      "name": "Bury Interchange (Manchester Metrolink)",
+      "locality_code": "E0028659"
+    },
+    {
+      "atco": "1800ZZMABUR3",
+      "name": "Bury Interchange (Manchester Metrolink)",
+      "locality_code": "E0028659"
+    },
+    {
+      "atco": "1800ZZMABUR4",
+      "name": "Bury Interchange (Manchester Metrolink)",
+      "locality_code": "E0028659"
+    },
+    {
+      "atco": "1800ZZMABUR5",
+      "name": "Bury Interchange (Manchester Metrolink)",
+      "locality_code": "E0028659"
+    },
+    {
+      "atco": "1800ZZMACLN1",
+      "name": "Clayton Hall (Manchester Metrolink)",
+      "locality_code": "E0028720"
+    },
+    {
+      "atco": "1800ZZMACLN2",
+      "name": "Clayton Hall (Manchester Metrolink)",
+      "locality_code": "E0028720"
+    },
+    {
+      "atco": "1800ZZMACLN3",
+      "name": "Clayton Hall (Manchester Metrolink)",
+      "locality_code": "E0028720"
+    },
+    {
+      "atco": "1800ZZMACLN4",
+      "name": "Clayton Hall (Manchester Metrolink)",
+      "locality_code": "E0028720"
+    },
+    {
+      "atco": "1800ZZMAKNY1",
+      "name": "Kingsway (Manchester Metrolink)",
+      "locality_code": "E0029072"
+    },
+    {
+      "atco": "1800ZZMAKNY2",
+      "name": "Kingsway (Manchester Metrolink)",
+      "locality_code": "E0029072"
+    },
+    {
+      "atco": "1800ZZMANEW1",
+      "name": "Newton Heath & Moston (Manchester Metrolink)",
+      "locality_code": "E0029135"
+    },
+    {
+      "atco": "1800ZZMARIN1",
+      "name": "Rochdale Interchange (Manchester Metrolink)",
+      "locality_code": "E0057799"
+    },
+    {
+      "atco": "1800ZZMARIN2",
+      "name": "Rochdale Interchange (Manchester Metrolink)",
+      "locality_code": "E0057799"
+    },
+    {
+      "atco": "2500ZZBPVTA1",
+      "name": "Victoria Street (Blackpool Tramway)",
+      "locality_code": "E0016552"
+    },
+    {
+      "atco": "2500ZZBPVTA2",
+      "name": "Victoria Street (Blackpool Tramway)",
+      "locality_code": "E0016552"
+    },
+    {
+      "atco": "2590ZZBPBUT1",
+      "name": "Burlington Road West (Blackpool Tramway)",
+      "locality_code": "N0065096"
+    },
+    {
+      "atco": "3100ZZTYKKH0",
+      "name": "South Tynedale Railway station",
+      "locality_code": "N0070144"
+    },
+    {
+      "atco": "3100ZZTYLIN0",
+      "name": "Lintley Halt (South Tynedale Railway)",
+      "locality_code": "E0020228"
+    },
+    {
+      "atco": "3700ZZSYABR3",
+      "name": "Arbourthorne Rd to Halfway-Herdings",
+      "locality_code": "N0064903"
+    },
+    {
+      "atco": "3700ZZSYABR4",
+      "name": "Arbourthorne Rd to Halfway-Herdings",
+      "locality_code": "N0064903"
+    },
+    {
+      "atco": "3700ZZSYBAM1",
+      "name": "Bamforth St to Middlewood/Malin Br",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYBAM2",
+      "name": "Bamforth St to Middlewood/Malin Br",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYBAM3",
+      "name": "Bamforth St Platform to City",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYBAM4",
+      "name": "Bamforth St Platform to City",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYDHL0",
+      "name": "Beighton-Drake Hse Ln Entrance",
+      "locality_code": "E0029999"
+    },
+    {
+      "atco": "3700ZZSYDVS1",
+      "name": "Arena/Olympic Legacy Park to City",
+      "locality_code": "E0029974"
+    },
+    {
+      "atco": "3700ZZSYDVS2",
+      "name": "Arena/Olympic Legacy Park to City",
+      "locality_code": "E0029974"
+    },
+    {
+      "atco": "3700ZZSYDVS3",
+      "name": "Arena/Olympic Legacy Park to Mdwhall",
+      "locality_code": "E0029974"
+    },
+    {
+      "atco": "3700ZZSYDVS4",
+      "name": "Arena/Olympic Legacy Park to Mdwhall",
+      "locality_code": "E0029974"
+    },
+    {
+      "atco": "3700ZZSYFIZ1",
+      "name": "Fitz Sq/Ponds Forge to Mwood-Malin Br",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYFIZ2",
+      "name": "Fitz Sq/Ponds Forge to Mwood-Malin Br",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYFIZ3",
+      "name": "Fitz Sq/Ponds Forge to Mdwhall-Halfwy",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYFIZ4",
+      "name": "Fitz Sq/Ponds Forge to Mdwhall-Halfwy",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYGRC1",
+      "name": "Granville Rd-Sheff Coll to Halfway",
+      "locality_code": "N0064903"
+    },
+    {
+      "atco": "3700ZZSYGRC2",
+      "name": "Granville Rd-Sheff Coll to Halfway",
+      "locality_code": "N0064903"
+    },
+    {
+      "atco": "3700ZZSYGRC3",
+      "name": "Granville Rd-Sheff Coll to City",
+      "locality_code": "N0064903"
+    },
+    {
+      "atco": "3700ZZSYGRC4",
+      "name": "Granville Rd-Sheff Coll to City",
+      "locality_code": "N0064903"
+    },
+    {
+      "atco": "3700ZZSYHLR1",
+      "name": "Herdings-Leighton Rd to City",
+      "locality_code": "E0030238"
+    },
+    {
+      "atco": "3700ZZSYHLR2",
+      "name": "Herdings-Leighton Rd to City",
+      "locality_code": "E0030238"
+    },
+    {
+      "atco": "3700ZZSYHLR3",
+      "name": "Herdings-Leighton Rd to Herdings Pk",
+      "locality_code": "E0030238"
+    },
+    {
+      "atco": "3700ZZSYHLR4",
+      "name": "Herdings-Leighton Rd to Herdings Pk",
+      "locality_code": "E0030238"
+    },
+    {
+      "atco": "3700ZZSYLPH1",
+      "name": "Langsett-Prim Vw to Middlwd/Malin Br",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYLPH2",
+      "name": "Langsett-Prim Vw to Middlwd/Malin Br",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYLPH3",
+      "name": "Langsett-Prim Vw Platform to City",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYLPH4",
+      "name": "Langsett-Prim Vw Platform to City",
+      "locality_code": "E0030319"
+    },
+    {
+      "atco": "3700ZZSYMHS1",
+      "name": "Meadowhall Sth/Tinsley to City",
+      "locality_code": "E0030375"
+    },
+    {
+      "atco": "3700ZZSYMHS2",
+      "name": "Meadowhall Sth/Tinsley to City",
+      "locality_code": "E0030375"
+    },
+    {
+      "atco": "3700ZZSYMHS3",
+      "name": "Meadowhall S/Tinsley to Mdwhall Intc",
+      "locality_code": "E0030375"
+    },
+    {
+      "atco": "3700ZZSYMHS4",
+      "name": "Meadowhall S/Tinsley to Mdwhall Intc",
+      "locality_code": "E0030375"
+    },
+    {
+      "atco": "3700ZZSYMID1",
+      "name": "Middlewood Supertram Platform",
+      "locality_code": "E0030387"
+    },
+    {
+      "atco": "3700ZZSYMID2",
+      "name": "Middlewood Supertram Platform",
+      "locality_code": "E0030387"
+    },
+    {
+      "atco": "3700ZZSYMRT1",
+      "name": "Manor Top to Halfwy-Herdings",
+      "locality_code": "N0060616"
+    },
+    {
+      "atco": "3700ZZSYMRT2",
+      "name": "Manor Top to Halfwy-Herdings",
+      "locality_code": "N0060616"
+    },
+    {
+      "atco": "3700ZZSYMRT3",
+      "name": "Manor Top to City",
+      "locality_code": "N0060616"
+    },
+    {
+      "atco": "3700ZZSYMRT4",
+      "name": "Manor Top to City",
+      "locality_code": "N0060616"
+    },
+    {
+      "atco": "3700ZZSYNET1",
+      "name": "Netherthorpe Road Subway to Trams",
+      "locality_code": "E0030417"
+    },
+    {
+      "atco": "3700ZZSYNET2",
+      "name": "Netherthorpe Road Subway to Trams",
+      "locality_code": "E0030417"
+    },
+    {
+      "atco": "3700ZZSYNUN0",
+      "name": "Nunnery Square Park & Ride",
+      "locality_code": "E0029974"
+    },
+    {
+      "atco": "3700ZZSYRTH1",
+      "name": "Rotherham Platform Both Directions",
+      "locality_code": "E0057882"
+    },
+    {
+      "atco": "3700ZZSYSHU1",
+      "name": "Sheffield Stn/Hallam Uni to Halfway",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYSHU2",
+      "name": "Sheffield Stn/Hallam Uni to Halfway",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYSHU3",
+      "name": "Sheffield Stn/Hallam Uni to City Ctr",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "3700ZZSYSHU4",
+      "name": "Sheffield Stn/Hallam Uni to City Ctr",
+      "locality_code": "E0057890"
+    },
+    {
+      "atco": "9400ZZBKMAN",
+      "name": "Manuel (Bo'ness & Kinneil Railway)",
+      "locality_code": "ES000405"
+    },
+    {
+      "atco": "9400ZZTWWJN",
+      "name": "Newhaven (Edinburgh Trams)",
+      "locality_code": "ES002802"
+    },
+    {
+      "atco": "9400ZZTWWJO",
+      "name": "Ocean Terminal (Edinburgh Trams)",
+      "locality_code": "N0078292"
+    },
+    {
+      "atco": "9400ZZTWWJP",
+      "name": "Port of Leith (Edinburgh Trams)",
+      "locality_code": "N0067320"
+    },
+    {
+      "atco": "9400ZZTWWJQ",
+      "name": "The Shore (Edinburgh Trams)",
+      "locality_code": "N0067320"
+    },
+    {
+      "atco": "9400ZZTWWJR",
+      "name": "Foot of the Walk (Edinburgh Trams)",
+      "locality_code": "N0067320"
+    },
+    {
+      "atco": "9400ZZTWWJS",
+      "name": "Balfour Street (Edinburgh Trams)",
+      "locality_code": "N0078291"
+    },
+    {
+      "atco": "9400ZZTWWJT",
+      "name": "McDonald Road (Edinburgh Trams)",
+      "locality_code": "ES000478"
+    },
+    {
+      "atco": "9400ZZTWWJU",
+      "name": "Picardy Place (Edinburgh Trams)",
+      "locality_code": "ES001268"
+    }
+  ],
+  "legacy_map_stations_without_source_match": [
+    "bank-dlr",
+    "barking-rail",
+    "belsize-park",
+    "blackhorse-road-rail",
+    "burnham",
+    "canada-water-rail",
+    "canning-town-dlr",
+    "cassiobridge",
+    "custom-house",
+    "cutty-sark",
+    "ealing-broadway-rail",
+    "edgware-road",
+    "euston-rail",
+    "farringdon-rail",
+    "hammersmith",
+    "heathrow-terminal-5",
+    "highbury-islington-rail",
+    "homerton",
+    "kew-bridge",
+    "langley",
+    "shepherd-s-bush-rail",
+    "silver-street",
+    "st-james-street",
+    "stratford-dlr-1",
+    "sydenham",
+    "upminster-rail",
+    "watford-vicarage-road",
+    "west-croydon-tram",
+    "west-ham-dlr",
+    "wimbledon-tram",
+    "woolwich"
+  ],
+  "source_stations_without_coordinates": [],
+  "merged_urban_stop_areas": 785,
+  "unreferenced_urban_fallback_groups": 34,
+  "catalogue_records": 3591,
+  "national_rail_source_records": 2615,
+  "national_rail_records_with_station_area": 2601,
+  "unmatched_map_station_count": 31
+}

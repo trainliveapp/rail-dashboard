@@ -5,7 +5,8 @@ import useBottomSheet from '../lib/useBottomSheet'
 import { Info, MapPin, Check, Loader2, X } from 'lucide-react'
 import ReportCategoryImage from './ReportCategoryImage'
 import { stationReportCategories } from '../data/mockData'
-import { getStationUpdates, postReport, undoReport } from '../lib/stationUpdates'
+import { postReport, undoReport } from '../lib/stationUpdates'
+import { getStationReportCategorySummary } from '../lib/canonicalReports'
 import useReportCooldown from '../lib/useReportCooldown'
 
 // The category-picker that opens after tapping "Report Issue" on a
@@ -30,16 +31,14 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
 
   useEffect(() => {
     let cancelled = false
-    getStationUpdates([station.name], { all: true }).then((rows) => {
-      const next = {}
-      for (const cat of stationReportCategories) next[cat.key] = 0
-      for (const r of rows) {
-        if (r.kind === 'report' && ['ACTIVE', 'CONFIRMED'].includes(r.status) && next[r.category] !== undefined) next[r.category] += 1
-      }
+    getStationReportCategorySummary(station.id).then((next) => {
       if (!cancelled) setCounts(next)
-    }).catch(() => { if (!cancelled) setCounts({}) })
+    }).catch((loadError) => {
+      console.error('Could not load station report counts:', loadError)
+      if (!cancelled) setError('Report counts could not be loaded.')
+    })
     return () => { cancelled = true }
-  }, [station.name])
+  }, [station.id])
 
   const handleConfirm = async () => {
     if (!selected || submitting) return
@@ -56,11 +55,18 @@ export default function StationQuickReportModal({ station, onClose, onReportSubm
         whereOn: null,
       })
       onReportSubmitted?.(savedReport)
-      await getStationUpdates([station.name], { all: true }).then((rows) => {
-        setCounts(Object.fromEntries(stationReportCategories.map((cat) => [cat.key, rows.filter((row) => row.kind === 'report' && row.category === cat.key && ['ACTIVE', 'CONFIRMED'].includes(row.status)).length])))
-      }).catch(() => { /* The selection was saved even if refreshing counts failed. */ })
     } catch (err) {
       setError(err.message || 'Could not submit that report, try again.')
+      setSubmitting(false)
+      return
+    }
+
+    try {
+      const nextCounts = await getStationReportCategorySummary(station.id)
+      setCounts(nextCounts)
+    } catch (refreshError) {
+      console.error('Could not refresh station report counts:', refreshError)
+      setError('Report saved, but updated counts could not be loaded.')
     } finally {
       setSubmitting(false)
     }

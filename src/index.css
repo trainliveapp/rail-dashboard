@@ -1227,6 +1227,10 @@ button:disabled,
   cursor: pointer;
   pointer-events: auto;
 }
+.station-marker-unrated {
+  border: 1px solid #cbd5e1;
+  color: #1d4ed8;
+}
 .station-marker-rating[data-placement="right"] { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
 .station-marker-rating[data-placement="left"] { top: 50%; right: calc(100% + 8px); transform: translateY(-50%); }
 .station-marker-rating[data-placement="above"] { bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }

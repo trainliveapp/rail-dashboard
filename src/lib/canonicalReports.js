@@ -30,6 +30,15 @@ export async function getStationReportSummary(stationId) {
   return Number(data) || 0
 }
 
+export async function getStationReportCategorySummary(stationId) {
+  if (!isSupabaseConfigured || !stationId) return {}
+  const { data, error } = await supabase.rpc('get_station_report_category_summary', {
+    p_station_id: stationId,
+  })
+  if (error) throw error
+  return Object.fromEntries((data || []).map((row) => [row.category, Number(row.report_count) || 0]))
+}
+
 export async function getLineReportSummary(lineId) {
   if (!isSupabaseConfigured || !lineId) return 0
   const { data, error } = await supabase.rpc('get_line_report_summary', { p_line_id: lineId })
