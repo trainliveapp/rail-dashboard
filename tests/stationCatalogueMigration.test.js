@@ -45,3 +45,24 @@ test('shared catalogue migration is repeatable and retains source-absent station
   assert.match(migration, /update public\.reports set status = 'RESOLVED'/)
   assert.doesNotMatch(migration, /delete from public\.(?:stations|reports|station_ratings)/i)
 })
+
+test('migration delivery includes paginated search and operator-pairing audit', async () => {
+  const operatorMigration = await readFile(
+    new URL('../supabase/migrations/20261212000000_station_operator_audit_catalogue.sql', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(operatorMigration, /create table if not exists public\.operators/)
+  assert.match(operatorMigration, /create table if not exists public\.station_operators/)
+  assert.match(operatorMigration, /primary key \(station_id, operator_id\)/)
+  assert.match(operatorMigration, /p_offset integer default 0/)
+  assert.match(operatorMigration, /offset greatest\(coalesce\(p_offset, 0\), 0\)/)
+  assert.match(operatorMigration, /get_station_operator_audit/)
+})
+
+test('regression CRS records are present in the shared migration', async () => {
+  const migration = await readFile(migrationUrl, 'utf8')
+  for (const code of ['ISL', 'MTL', 'SYL', 'NSH', 'KWB', 'BNI', 'RMD']) {
+    assert.match(migration, new RegExp(`"code":"${code}"`))
+  }
+})

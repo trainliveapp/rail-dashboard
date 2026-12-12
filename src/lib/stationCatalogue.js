@@ -11,7 +11,9 @@ export function getStationCatalogue() {
       p_limit: 10000,
     }).then(({ data, error }) => {
       if (error) throw new Error(`Could not load the station catalogue: ${error.message}`)
-      return (data || []).map(normalizeReportStation)
+      const catalogue = (data || []).map(normalizeReportStation)
+      if (!catalogue.length) return reportStations
+      return catalogue
     }).catch((error) => {
       catalogueRequest = null
       throw error

@@ -65,15 +65,73 @@ Items that still need manual/source-owner confirmation:
 - No separate operator/network station-list audit has been completed. The
   DfT and National Rail feed comparison is not by itself proof of exhaustive
   operational coverage.
+- The 31 legacy IDs above have not been reconciled individually against
+  operator station lists. A nearest-coordinate candidate is not sufficient
+  evidence to merge or remap a station, particularly at interchanges.
 
 NaPTAN covers Great Britain, not Northern Ireland. The catalogue therefore
 does not claim UK-wide coverage. Add a suitable Northern Ireland source before
 claiming that scope.
 
-## Release checks
+## Acceptance checks completed
 
-Apply the migration to a staging Supabase project first. Verify duplicate-name
-search selection, reports and ratings against canonical station IDs, and map
-markers at rural and urban locations across England, Scotland, and Wales.
-Confirm existing reports, reviews, and ratings remain unchanged, and verify
-each unresolved source item above before treating the catalogue as exhaustive.
+The catalogue migration and report compatibility migration were applied to the
+linked production Supabase project with explicit authorization after no staging
+project was available. The live catalogue contained 3,591 active stations and
+the map-bounds RPC returned station markers.
+
+As at 12 December 2026, direct live RPC verification found ISL, MTL, SYL, NSH,
+KWB, BNI and RMD searchable and returned by map-bounds queries. The generated
+`docs/station-catalogue-live-regression.csv` records those exact results.
+However, a fresh browser pass did not show Mortlake or Isleworth in the
+`Seen Something?` station search dropdown, so the browser/UI blocker remains
+open even though direct RPC searches succeed.
+
+On 11 December 2026, live smoke checks passed for 16 locations/networks,
+including rural stations in England, Scotland, and Wales; London Underground,
+Overground, Elizabeth line, and DLR; Manchester Metrolink; Tyne and Wear Metro;
+Glasgow Subway; Edinburgh Trams; Nottingham Express Transit; Blackpool
+Tramway; South Yorkshire Supertram; West Midlands Metro; and London Tramlink.
+The app's 375-by-420 mobile viewport search simulation selected a previously
+missing station using the keyboard, and selecting a station marker opened its
+review panel.
+
+A report and review were submitted for Abraham Moss, a newly catalogued
+station. Search and map bounds returned the same canonical ID; the report
+summary updated, and the review appeared with a 4.0 average. The test report,
+review, cooldown row, station update, and anonymous test account were removed;
+the test-specific cleanup checks returned zero rows. Seven focused report
+tests passed.
+
+These are functional smoke checks, not proof of exhaustive coverage or a
+before/after integrity audit of every existing report and review. A real-device
+keyboard test and a user-location-marker overlap test have not been confirmed.
+
+## Remaining release gates
+
+- Supply an approved Rail Data Marketplace station/TOC snapshot or credentials
+  through the server-side secret mechanism. The live official station-operator
+  pairing feed was unavailable, so no nationwide per-operator count or missing
+  CRS list can be claimed. `docs/operator-coverage-audit.csv` is a blocker
+  report, not a measured operator audit.
+- Apply and review `20261212000000_station_operator_audit_catalogue.sql`
+  only after staging/backup review. It adds operator and station-operator
+  tables and a paginated search RPC; it has not been deployed.
+- Resolve the live `Seen Something?` browser search regression. Direct RPC
+  evidence and unit fallback evidence are not sufficient release proof.
+- Cross-check the catalogue against operator/network station lists and resolve
+  or document the source gaps, fallback groups, coordinate exceptions, and
+  legacy IDs listed above. Do not treat nearest-name/coordinate candidates as
+  confirmed identity matches.
+- Establish and record a safe before/after integrity baseline for existing
+  reports, reviews, and ratings; verify there are no duplicate reviewable
+  stations.
+- The linked production database has 26 older local migrations not recorded
+  in its migration history. Reconcile each migration against the deployed
+  schema and data before any `supabase db push`; do not mark them applied or
+  replay them without that verification.
+- Test the keyboard on a physical mobile device and verify that a station
+  marker remains tappable when it overlaps the real user-location marker.
+- Repeat the release checks on staging before any future production changes.
+  NaPTAN covers Great Britain only; a Northern Ireland source is required for
+  UK-wide coverage.
