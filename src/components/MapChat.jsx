@@ -1803,11 +1803,13 @@ export default function MapChat() {
     if (chatPanelRef.current) observer.observe(chatPanelRef.current);
     if (chatComposerRef.current) observer.observe(chatComposerRef.current);
     window.addEventListener("resize", resizeList);
+    window.addEventListener("scroll", resizeList, { passive: true });
     window.visualViewport?.addEventListener("resize", resizeList);
     window.visualViewport?.addEventListener("scroll", resizeList);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", resizeList);
+      window.removeEventListener("scroll", resizeList);
       window.visualViewport?.removeEventListener("resize", resizeList);
       window.visualViewport?.removeEventListener("scroll", resizeList);
     };
@@ -1823,7 +1825,13 @@ export default function MapChat() {
         return;
       }
 
-      if (event.type === "pointerdown" && !channelMenuRef.current?.contains(event.target) && !channelTriggerRef.current?.contains(event.target)) {
+      if (
+        event.type === "pointerdown" &&
+        !channelMenuRef.current?.contains(event.target) &&
+        !channelTriggerRef.current?.contains(event.target) &&
+        !appearanceMenuRef.current?.contains(event.target) &&
+        !appearanceTriggerRef.current?.contains(event.target)
+      ) {
         if (channelId) setChannelMenuOpen(false);
       }
     };
@@ -2524,7 +2532,6 @@ export default function MapChat() {
               ref={appearanceTriggerRef}
               type="button"
               onClick={() => {
-                if (channelMenuOpen) setChannelMenuOpen(false);
                 setAppearanceMenuOpen((isOpen) => !isOpen);
               }}
               aria-label="Chatter appearance"
